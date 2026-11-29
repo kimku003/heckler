@@ -33,7 +33,7 @@ Each task lists acceptance criteria (AC).
 
 - [x] **T2.1 Message bank.** Add `resources/messages.json` (seed provided), `messages.rs` loader, bundle resource in `tauri.conf.json`.
   - AC: unit test validates schema, ids unique, text <= 140 chars, categories valid.
-- [ ] **T2.2 `pick`.** Pure picker with category/intensity/lang filter and recent-exclusion.
+- [x] **T2.2 `pick`.** Pure picker with category/intensity/lang filter and recent-exclusion.
   - AC: tests with seeded RNG cover filters, exclusion, empty result.
 - [ ] **T2.3 `scheduler.rs` pure functions.** `next_delay`, `is_quiet`, `next_allowed_time`.
   - AC: tests incl. midnight-crossing quiet hours and snooze.

@@ -1,5 +1,6 @@
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 
+use rand::{Rng, seq::IndexedRandom};
 use serde::Deserialize;
 use tauri::{AppHandle, Manager, path::BaseDirectory};
 
@@ -117,11 +118,44 @@ fn is_valid(message: &Message) -> bool {
         && !message.lang.trim().is_empty()
 }
 
+pub fn pick<'a, R>(
+    bank: &'a [Message],
+    categories: &[Category],
+    max_intensity: u8,
+    language: &str,
+    recent: &VecDeque<String>,
+    rng: &mut R,
+) -> Option<&'a Message>
+where
+    R: Rng + ?Sized,
+{
+    let recent_limit = (bank.len() / 2).min(20);
+    let recent_ids: HashSet<_> = recent
+        .iter()
+        .rev()
+        .take(recent_limit)
+        .map(String::as_str)
+        .collect();
+
+    let candidates: Vec<_> = bank
+        .iter()
+        .filter(|message| {
+            categories.contains(&message.category)
+                && message.intensity <= max_intensity
+                && message.lang == language
+                && !recent_ids.contains(message.id.as_str())
+        })
+        .collect();
+
+    candidates.choose(rng).copied()
+}
+
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
+    use std::collections::{HashSet, VecDeque};
 
     use super::{Category, Message, parse_messages};
+    use rand::{SeedableRng, rngs::StdRng};
 
     const BUILTIN_MESSAGES: &str = include_str!("../resources/messages.json");
 
@@ -178,5 +212,55 @@ mod tests {
         .expect("valid message schema");
 
         assert_eq!(message.category, Category::Wellness);
+    }
+
+    #[test]
+    fn picker_filters_by_category_intensity_and_language() {
+        let bank = parse_messages(BUILTIN_MESSAGES);
+        let categories = [Category::Dev];
+        let recent = VecDeque::new();
+        let mut rng = StdRng::seed_from_u64(42);
+
+        for _ in 0..20 {
+            let message = super::pick(&bank, &categories, 1, "en", &recent, &mut rng)
+                .expect("matching messages exist");
+
+            assert_eq!(message.category, Category::Dev);
+            assert!(message.intensity <= 1);
+            assert_eq!(message.lang, "en");
+        }
+    }
+
+    #[test]
+    fn picker_excludes_recent_messages_up_to_half_the_bank() {
+        let bank = parse_messages(
+            r#"[
+                {"id":"dev-001","text":"One.","category":"dev","intensity":1,"lang":"en"},
+                {"id":"dev-002","text":"Two.","category":"dev","intensity":1,"lang":"en"},
+                {"id":"dev-003","text":"Three.","category":"dev","intensity":1,"lang":"en"},
+                {"id":"dev-004","text":"Four.","category":"dev","intensity":1,"lang":"en"}
+            ]"#,
+        );
+        let categories = [Category::Dev];
+        let recent = VecDeque::from([
+            String::from("dev-001"),
+            String::from("dev-002"),
+            String::from("dev-003"),
+        ]);
+        let mut rng = StdRng::seed_from_u64(7);
+
+        let message = super::pick(&bank, &categories, 1, "en", &recent, &mut rng)
+            .expect("non-recent messages exist");
+
+        assert!(["dev-001", "dev-004"].contains(&message.id.as_str()));
+    }
+
+    #[test]
+    fn picker_returns_none_when_no_message_matches() {
+        let bank = parse_messages(BUILTIN_MESSAGES);
+        let recent = VecDeque::new();
+        let mut rng = StdRng::seed_from_u64(11);
+
+        assert!(super::pick(&bank, &[], 3, "en", &recent, &mut rng).is_none());
     }
 }
