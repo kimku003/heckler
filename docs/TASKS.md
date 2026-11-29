@@ -50,7 +50,7 @@ Each task lists acceptance criteria (AC).
   - AC: callable from JS; errors are readable strings.
 - [x] **T3.3 Frontend API layer.** `types.ts`, `api.ts`, event listeners, hydrated `$state`.
   - AC: no `invoke` outside `api.ts`.
-- [ ] **T3.4 Settings UI.** Frequency (min/max), categories, intensity, test button; live-save debounced; light/dark.
+- [x] **T3.4 Settings UI.** Frequency (min/max), categories, intensity, test button; live-save debounced; light/dark.
   - AC: edits apply live and persist; invalid ranges are prevented in UI and clamped in Rust.
 
 ## M4: Control and system integration
