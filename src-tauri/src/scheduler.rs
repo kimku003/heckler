@@ -1,12 +1,13 @@
-use std::{collections::VecDeque, sync::Arc};
-
 use chrono::{DateTime, Days, Local, LocalResult, NaiveDate, NaiveTime, TimeZone};
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 use tauri::{AppHandle, Manager};
 use thiserror::Error;
 use tokio::sync::watch;
 
-use crate::messages::{Category, Message, pick};
+use crate::{
+    messages::{Category, pick},
+    state::AppState,
+};
 
 #[derive(Clone, Debug)]
 pub struct ScheduleSettings {
@@ -123,33 +124,82 @@ pub async fn run(app: AppHandle, mut settings: watch::Receiver<ScheduleSettings>
             }
         };
 
+        if !set_next_fire_at(&app, Some(target)) {
+            return;
+        }
+
         match wait_for_target(target, &mut settings).await {
             WaitOutcome::TargetReached => {}
             WaitOutcome::SettingsChanged => continue 'schedule,
             WaitOutcome::SenderClosed | WaitOutcome::Failed => return,
         }
 
-        let Some(bank) = app.try_state::<Arc<Vec<Message>>>() else {
-            log::error!("message bank missing when scheduler fired");
+        let Some(state) = app.try_state::<AppState>() else {
+            log::error!("application state missing when scheduler fired");
             return;
         };
-        let bank = Arc::clone(&*bank);
         let categories = [
             Category::Dev,
             Category::Finance,
             Category::Motivation,
             Category::Wellness,
         ];
-        let recent = VecDeque::new();
 
-        if let Some(message) = pick(&bank, &categories, 3, "en", &recent, &mut rng) {
-            if let Err(error) = crate::notify::send(&app, "Heckler", &message.text) {
-                log::error!("scheduled notification failed: {error}");
+        let message = {
+            let runtime = match state.runtime.lock() {
+                Ok(runtime) => runtime,
+                Err(error) => {
+                    log::error!("scheduler runtime lock is poisoned: {error}");
+                    return;
+                }
+            };
+            pick(&state.bank, &categories, 3, "en", &runtime.recent, &mut rng).cloned()
+        };
+
+        if let Some(message) = message {
+            match crate::notify::send(&app, "Heckler", &message.text) {
+                Ok(()) => {
+                    let mut runtime = match state.runtime.lock() {
+                        Ok(runtime) => runtime,
+                        Err(error) => {
+                            log::error!("scheduler runtime lock is poisoned: {error}");
+                            return;
+                        }
+                    };
+                    runtime.recent.push_back(message.id);
+                    let recent_limit = (state.bank.len() / 2).min(20);
+                    while runtime.recent.len() > recent_limit {
+                        runtime.recent.pop_front();
+                    }
+                }
+                Err(error) => log::error!("scheduled notification failed: {error}"),
             }
         } else {
             log::warn!("no eligible messages available for scheduled notification");
         }
+
+        if !set_next_fire_at(&app, None) {
+            return;
+        }
     }
+}
+
+fn set_next_fire_at(app: &AppHandle, target: Option<DateTime<Local>>) -> bool {
+    let Some(state) = app.try_state::<AppState>() else {
+        log::error!("application state missing while updating next-fire time");
+        return false;
+    };
+
+    match state.runtime.lock() {
+        Ok(mut runtime) => runtime.next_fire_at = target,
+        Err(error) => {
+            log::error!("scheduler runtime lock is poisoned: {error}");
+            return false;
+        }
+    }
+
+    crate::tray::refresh(app);
+    true
 }
 
 async fn wait_for_target(
