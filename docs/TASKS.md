@@ -44,7 +44,7 @@ Each task lists acceptance criteria (AC).
 
 ## M3: Settings + persistence + UI
 
-- [ ] **T3.1 `settings.rs`.** Struct, defaults, validation, load/save via plugin-store.
+- [x] **T3.1 `settings.rs`.** Struct, defaults, validation, load/save via plugin-store.
   - AC: tests for validation; settings survive restart.
 - [ ] **T3.2 Commands.** `get_settings`, `update_settings`, `get_status`, `send_test_notification`; events emitted.
   - AC: callable from JS; errors are readable strings.

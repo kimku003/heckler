@@ -5,6 +5,7 @@ pub mod error;
 pub mod messages;
 pub mod notify;
 pub mod scheduler;
+pub mod settings;
 pub mod state;
 mod tray;
 
@@ -42,8 +43,8 @@ pub fn run() {
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let bank = std::sync::Arc::new(messages::load_builtin(app.handle()));
             log::info!("loaded {} built-in messages", bank.len());
-            let (settings_tx, settings_rx) =
-                tokio::sync::watch::channel(scheduler::ScheduleSettings::default());
+            let settings = settings::load(app.handle())?;
+            let (settings_tx, settings_rx) = tokio::sync::watch::channel(settings);
             app.manage(state::AppState {
                 settings: settings_tx,
                 runtime: std::sync::Mutex::default(),

@@ -4,25 +4,7 @@ use tauri::{AppHandle, Manager};
 use thiserror::Error;
 use tokio::sync::watch;
 
-use crate::{
-    messages::{Category, pick},
-    state::AppState,
-};
-
-#[derive(Clone, Debug)]
-pub struct ScheduleSettings {
-    pub min_minutes: u32,
-    pub max_minutes: u32,
-}
-
-impl Default for ScheduleSettings {
-    fn default() -> Self {
-        Self {
-            min_minutes: 20,
-            max_minutes: 90,
-        }
-    }
-}
+use crate::{messages::pick, settings::Settings, state::AppState};
 
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum SchedulerError {
@@ -99,7 +81,7 @@ fn local_datetime_at_or_after(date: NaiveDate, time: NaiveTime) -> DateTime<Loca
     }
 }
 
-pub async fn run(app: AppHandle, mut settings: watch::Receiver<ScheduleSettings>) {
+pub async fn run(app: AppHandle, mut settings: watch::Receiver<Settings>) {
     let mut rng = StdRng::seed_from_u64(rand::rng().random());
 
     'schedule: loop {
@@ -138,12 +120,7 @@ pub async fn run(app: AppHandle, mut settings: watch::Receiver<ScheduleSettings>
             log::error!("application state missing when scheduler fired");
             return;
         };
-        let categories = [
-            Category::Dev,
-            Category::Finance,
-            Category::Motivation,
-            Category::Wellness,
-        ];
+        let current_settings = settings.borrow().clone();
 
         let message = {
             let runtime = match state.runtime.lock() {
@@ -153,7 +130,15 @@ pub async fn run(app: AppHandle, mut settings: watch::Receiver<ScheduleSettings>
                     return;
                 }
             };
-            pick(&state.bank, &categories, 3, "en", &runtime.recent, &mut rng).cloned()
+            pick(
+                &state.bank,
+                &current_settings.categories,
+                current_settings.max_intensity,
+                &current_settings.language,
+                &runtime.recent,
+                &mut rng,
+            )
+            .cloned()
         };
 
         if let Some(message) = message {
@@ -204,7 +189,7 @@ fn set_next_fire_at(app: &AppHandle, target: Option<DateTime<Local>>) -> bool {
 
 async fn wait_for_target(
     target: DateTime<Local>,
-    settings: &mut watch::Receiver<ScheduleSettings>,
+    settings: &mut watch::Receiver<Settings>,
 ) -> WaitOutcome {
     loop {
         let now = Local::now();
@@ -238,9 +223,8 @@ mod tests {
     use chrono::{Datelike, Local, NaiveTime, TimeZone};
     use rand::{SeedableRng, rngs::StdRng};
 
-    use super::{
-        ScheduleSettings, WaitOutcome, is_quiet, next_allowed_time, next_delay, wait_for_target,
-    };
+    use super::{WaitOutcome, is_quiet, next_allowed_time, next_delay, wait_for_target};
+    use crate::settings::Settings;
 
     fn local_datetime(hour: u32, minute: u32) -> chrono::DateTime<Local> {
         Local
@@ -307,11 +291,12 @@ mod tests {
 
     #[tokio::test]
     async fn settings_change_interrupts_the_current_wait() {
-        let (sender, mut receiver) = tokio::sync::watch::channel(ScheduleSettings::default());
+        let (sender, mut receiver) = tokio::sync::watch::channel(Settings::default());
         sender
-            .send(ScheduleSettings {
+            .send(Settings {
                 min_minutes: 1,
                 max_minutes: 1,
+                ..Settings::default()
             })
             .expect("scheduler receiver exists");
 

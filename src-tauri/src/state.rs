@@ -3,10 +3,10 @@ use std::{collections::VecDeque, sync::Arc, sync::Mutex};
 use chrono::{DateTime, Local};
 use tokio::sync::watch;
 
-use crate::{messages::Message, scheduler::ScheduleSettings};
+use crate::{messages::Message, settings::Settings};
 
 pub struct AppState {
-    pub settings: watch::Sender<ScheduleSettings>,
+    pub settings: watch::Sender<Settings>,
     pub runtime: Mutex<Runtime>,
     pub bank: Arc<Vec<Message>>,
 }
