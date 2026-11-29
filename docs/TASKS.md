@@ -66,7 +66,7 @@ Each task lists acceptance criteria (AC).
 
 ## M5: Polish and release
 
-- [ ] **T5.1 Custom messages** (commands + UI list/add/remove, merge into bank).
+- [x] **T5.1 Custom messages** (commands + UI list/add/remove, merge into bank).
 - [ ] **T5.2 Tray tooltip with next-fire time.**
 - [ ] **T5.3 Expand bank to >= 150 messages** following `docs/MESSAGES.md`.
 - [ ] **T5.4 Icons and branding.** Generate from 1024 px source via `pnpm tauri icon`; macOS template tray icon.

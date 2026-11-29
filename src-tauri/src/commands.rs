@@ -4,6 +4,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 
 use crate::{
+    messages::{self, Category, Message},
     notify,
     settings::{self, Settings},
     state::AppState,
@@ -76,6 +77,72 @@ pub fn set_autostart(
     settings.autostart = actual_enabled;
     persist_settings(&app, &state, settings)?;
     Ok(actual_enabled)
+}
+
+#[tauri::command]
+pub fn list_custom_messages(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<Message>, String> {
+    let _guard = state
+        .custom_messages_lock
+        .lock()
+        .map_err(|error| format!("failed to access custom messages: {error}"))?;
+    messages::read_custom(&app).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn add_custom_message(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    text: String,
+    category: Category,
+    intensity: u8,
+) -> Result<Message, String> {
+    let _guard = state
+        .custom_messages_lock
+        .lock()
+        .map_err(|error| format!("failed to update custom messages: {error}"))?;
+    let message = Message {
+        id: messages::generate_custom_id(),
+        text: text.trim().to_owned(),
+        category,
+        intensity,
+        lang: "en".to_owned(),
+    };
+    messages::validate_custom_message(&message).map_err(|error| error.to_owned())?;
+
+    let mut custom = messages::read_custom(&app).map_err(|error| error.to_string())?;
+    custom.push(message.clone());
+    messages::save_custom(&app, &custom).map_err(|error| error.to_string())?;
+    refresh_message_bank(&app, &state, &custom)?;
+
+    Ok(message)
+}
+
+#[tauri::command]
+pub fn remove_custom_message(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(), String> {
+    if !id.starts_with("custom-") {
+        return Err("only custom messages can be removed".to_owned());
+    }
+
+    let _guard = state
+        .custom_messages_lock
+        .lock()
+        .map_err(|error| format!("failed to update custom messages: {error}"))?;
+    let mut custom = messages::read_custom(&app).map_err(|error| error.to_string())?;
+    let previous_len = custom.len();
+    custom.retain(|message| message.id != id);
+    if custom.len() == previous_len {
+        return Err("custom message not found".to_owned());
+    }
+
+    messages::save_custom(&app, &custom).map_err(|error| error.to_string())?;
+    refresh_message_bank(&app, &state, &custom)
 }
 
 #[tauri::command]
@@ -175,18 +242,46 @@ fn settings_from_state(state: &AppState) -> Settings {
     settings.borrow().clone()
 }
 
+fn refresh_message_bank(
+    app: &AppHandle,
+    state: &AppState,
+    custom: &[Message],
+) -> Result<(), String> {
+    let builtin = state
+        .bank
+        .read()
+        .map_err(|error| format!("failed to read message bank: {error}"))?
+        .iter()
+        .filter(|message| !message.id.starts_with("custom-"))
+        .cloned()
+        .collect::<Vec<_>>();
+    let merged = messages::merge_custom(&builtin, custom);
+    let mut bank = state
+        .bank
+        .write()
+        .map_err(|error| format!("failed to update message bank: {error}"))?;
+    *bank = merged;
+    drop(bank);
+    emit_status(app)
+}
+
 fn status_from_state(state: &AppState) -> Result<Status, String> {
     let settings = settings_from_state(state);
     let runtime = state
         .runtime
         .lock()
         .map_err(|error| format!("failed to read scheduler status: {error}"))?;
+    let bank_size = state
+        .bank
+        .read()
+        .map_err(|error| format!("failed to read message bank: {error}"))?
+        .len();
 
     Ok(Status {
         paused: settings.paused,
         snooze_until: settings.snooze_until,
         next_fire_at: runtime.next_fire_at.map(|time| time.to_rfc3339()),
-        bank_size: state.bank.len(),
+        bank_size,
     })
 }
 
@@ -195,7 +290,7 @@ mod tests {
     use super::{Status, snooze_deadline, status_from_state};
     use crate::{messages::Message, settings::Settings, state::AppState};
     use chrono::{Datelike, Duration, Local, TimeZone};
-    use std::{sync::Arc, sync::Mutex};
+    use std::sync::{Mutex, RwLock};
     use tokio::sync::watch;
 
     #[test]
@@ -219,7 +314,8 @@ mod tests {
         let state = AppState {
             settings,
             runtime: Mutex::default(),
-            bank: Arc::new(Vec::<Message>::new()),
+            bank: RwLock::new(Vec::<Message>::new()),
+            custom_messages_lock: Mutex::default(),
         };
 
         let status = status_from_state(&state).expect("runtime lock is available");

@@ -1,6 +1,9 @@
-use std::collections::{HashSet, VecDeque};
+use std::{
+    collections::{HashSet, VecDeque},
+    path::PathBuf,
+};
 
-use rand::{Rng, seq::IndexedRandom};
+use rand::{Rng, RngExt, seq::IndexedRandom};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, path::BaseDirectory};
 
@@ -24,7 +27,7 @@ impl Category {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Message {
     pub id: String,
     pub text: String,
@@ -57,6 +60,156 @@ pub fn load_builtin(app: &AppHandle) -> Vec<Message> {
     };
 
     parse_messages(&contents)
+}
+
+pub fn load_custom(app: &AppHandle) -> Vec<Message> {
+    match read_custom(app) {
+        Ok(messages) => messages,
+        Err(error) => {
+            log::error!("failed to load custom messages: {error}");
+            Vec::new()
+        }
+    }
+}
+
+pub fn read_custom(app: &AppHandle) -> Result<Vec<Message>, crate::error::AppError> {
+    let path = custom_messages_path(app)?;
+    let contents = match std::fs::read_to_string(&path) {
+        Ok(contents) => contents,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error.into()),
+    };
+    let entries: Vec<serde_json::Value> = serde_json::from_str(&contents)?;
+    let mut ids = HashSet::new();
+    let mut messages = Vec::new();
+
+    for (index, entry) in entries.into_iter().enumerate() {
+        let message: Message = match serde_json::from_value(entry) {
+            Ok(message) => message,
+            Err(error) => {
+                log::warn!("skipping invalid custom message at index {index}: {error}");
+                continue;
+            }
+        };
+        if let Err(error) = validate_custom_message(&message) {
+            log::warn!("skipping invalid custom message at index {index}: {error}");
+            continue;
+        }
+        if !ids.insert(message.id.clone()) {
+            log::warn!(
+                "skipping duplicate custom message id at index {index}: {}",
+                message.id
+            );
+            continue;
+        }
+        messages.push(message);
+    }
+
+    Ok(messages)
+}
+
+pub fn save_custom(app: &AppHandle, messages: &[Message]) -> Result<(), crate::error::AppError> {
+    let mut ids = HashSet::new();
+    for message in messages {
+        validate_custom_message(message).map_err(crate::error::AppError::InvalidCustomMessage)?;
+        if !ids.insert(message.id.as_str()) {
+            return Err(crate::error::AppError::InvalidCustomMessage(format!(
+                "duplicate id {}",
+                message.id
+            )));
+        }
+    }
+
+    let path = custom_messages_path(app)?;
+    let contents = serde_json::to_string_pretty(messages)?;
+    std::fs::write(path, contents)?;
+    Ok(())
+}
+
+pub fn generate_custom_id() -> String {
+    let mut bytes = rand::rng().random::<[u8; 16]>();
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    format!(
+        "custom-{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
+        bytes[0],
+        bytes[1],
+        bytes[2],
+        bytes[3],
+        bytes[4],
+        bytes[5],
+        bytes[6],
+        bytes[7],
+        bytes[8],
+        bytes[9],
+        bytes[10],
+        bytes[11],
+        bytes[12],
+        bytes[13],
+        bytes[14],
+        bytes[15]
+    )
+}
+
+pub fn validate_custom_message(message: &Message) -> Result<(), String> {
+    if !is_custom_id(&message.id) {
+        return Err("id must be a custom UUID".to_owned());
+    }
+    if message.text.trim().is_empty() {
+        return Err("text cannot be empty".to_owned());
+    }
+    if message.text.chars().count() > 140 {
+        return Err("text cannot exceed 140 characters".to_owned());
+    }
+    if !(1..=3).contains(&message.intensity) {
+        return Err("intensity must be between 1 and 3".to_owned());
+    }
+    if message.lang != "en" {
+        return Err("language must be en".to_owned());
+    }
+    Ok(())
+}
+
+fn is_custom_id(id: &str) -> bool {
+    let Some(uuid) = id.strip_prefix("custom-") else {
+        return false;
+    };
+    let bytes = uuid.as_bytes();
+    bytes.len() == 36
+        && [8, 13, 18, 23]
+            .into_iter()
+            .all(|index| bytes[index] == b'-')
+        && bytes
+            .iter()
+            .enumerate()
+            .all(|(index, byte)| [8, 13, 18, 23].contains(&index) || byte.is_ascii_hexdigit())
+        && bytes[14] == b'4'
+        && matches!(bytes[19].to_ascii_lowercase(), b'8' | b'9' | b'a' | b'b')
+}
+
+pub fn merge_custom(builtin: &[Message], custom: &[Message]) -> Vec<Message> {
+    let mut ids: HashSet<_> = builtin.iter().map(|message| message.id.as_str()).collect();
+    let mut merged = builtin.to_vec();
+
+    for message in custom {
+        if let Err(error) = validate_custom_message(message) {
+            log::warn!("skipping invalid custom message {}: {error}", message.id);
+            continue;
+        }
+        if !ids.insert(message.id.as_str()) {
+            log::warn!("skipping duplicate custom message id: {}", message.id);
+            continue;
+        }
+        merged.push(message.clone());
+    }
+
+    merged
+}
+
+fn custom_messages_path(app: &AppHandle) -> Result<PathBuf, crate::error::AppError> {
+    let app_data_dir = app.path().app_data_dir()?;
+    std::fs::create_dir_all(&app_data_dir)?;
+    Ok(app_data_dir.join("custom_messages.json"))
 }
 
 fn parse_messages(contents: &str) -> Vec<Message> {
@@ -154,7 +307,10 @@ where
 mod tests {
     use std::collections::{HashSet, VecDeque};
 
-    use super::{Category, Message, parse_messages};
+    use super::{
+        Category, Message, generate_custom_id, merge_custom, parse_messages,
+        validate_custom_message,
+    };
     use rand::{SeedableRng, rngs::StdRng};
 
     const BUILTIN_MESSAGES: &str = include_str!("../resources/messages.json");
@@ -262,5 +418,58 @@ mod tests {
         let mut rng = StdRng::seed_from_u64(11);
 
         assert!(super::pick(&bank, &[], 3, "en", &recent, &mut rng).is_none());
+    }
+
+    fn custom_message(text: &str) -> Message {
+        Message {
+            id: generate_custom_id(),
+            text: text.to_owned(),
+            category: Category::Dev,
+            intensity: 2,
+            lang: "en".to_owned(),
+        }
+    }
+
+    #[test]
+    fn custom_id_generator_produces_valid_custom_uuids() {
+        let message = custom_message("Roast my code.");
+
+        assert_eq!(message.id.len(), "custom-".len() + 36);
+        assert!(validate_custom_message(&message).is_ok());
+    }
+
+    #[test]
+    fn custom_message_validation_rejects_invalid_content() {
+        let mut message = custom_message(" ");
+        assert!(validate_custom_message(&message).is_err());
+
+        message.text = "x".repeat(141);
+        assert!(validate_custom_message(&message).is_err());
+
+        message.text = "Valid again.".to_owned();
+        message.intensity = 4;
+        assert!(validate_custom_message(&message).is_err());
+
+        message.intensity = 2;
+        message.lang = "fr".to_owned();
+        assert!(validate_custom_message(&message).is_err());
+    }
+
+    #[test]
+    fn merge_custom_adds_valid_messages_without_duplicate_ids() {
+        let custom = custom_message("Roast my code.");
+        let duplicate = custom.clone();
+        let invalid = Message {
+            id: "custom-invalid".to_owned(),
+            ..custom_message("Invalid ID.")
+        };
+        let builtin = parse_messages(
+            r#"[{"id":"dev-001","text":"Built in.","category":"dev","intensity":1,"lang":"en"}]"#,
+        );
+
+        let merged = merge_custom(&builtin, &[custom.clone(), duplicate, invalid]);
+
+        assert_eq!(merged.len(), 2);
+        assert_eq!(merged[1], custom);
     }
 }

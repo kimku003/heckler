@@ -25,3 +25,11 @@ export interface Status {
   nextFireAt: string | null;
   bankSize: number;
 }
+
+export interface Message {
+  id: string;
+  text: string;
+  category: Category;
+  intensity: number;
+  lang: string;
+}

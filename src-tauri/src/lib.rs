@@ -63,8 +63,14 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-            let bank = std::sync::Arc::new(messages::load_builtin(app.handle()));
-            log::info!("loaded {} built-in messages", bank.len());
+            let builtin_messages = messages::load_builtin(app.handle());
+            let custom_messages = messages::load_custom(app.handle());
+            let bank = messages::merge_custom(&builtin_messages, &custom_messages);
+            log::info!(
+                "loaded {} messages, including {} custom",
+                bank.len(),
+                custom_messages.len()
+            );
             let mut settings = settings::load(app.handle())?;
             let autostart_enabled = app.autolaunch().is_enabled().map_err(|error| {
                 log::error!("failed to read autostart state during startup: {error}");
@@ -79,7 +85,8 @@ pub fn run() {
             app.manage(state::AppState {
                 settings: settings_tx,
                 runtime: std::sync::Mutex::default(),
-                bank,
+                bank: std::sync::RwLock::new(bank),
+                custom_messages_lock: std::sync::Mutex::default(),
             });
             tray::build(app.handle())?;
             tauri::async_runtime::spawn(scheduler::run(app.handle().clone(), settings_rx));
@@ -91,6 +98,9 @@ pub fn run() {
             commands::set_paused,
             commands::snooze,
             commands::set_autostart,
+            commands::list_custom_messages,
+            commands::add_custom_message,
+            commands::remove_custom_message,
             commands::get_status,
             commands::send_test_notification
         ])

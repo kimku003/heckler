@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { Settings, Status } from "./types";
+import type { Category, Message, Settings, Status } from "./types";
 
 export function getSettings(): Promise<Settings> {
   return invoke<Settings>("get_settings");
@@ -20,6 +20,22 @@ export function sendTestNotification(): Promise<void> {
 
 export function setAutostart(enabled: boolean): Promise<boolean> {
   return invoke<boolean>("set_autostart", { enabled });
+}
+
+export function listCustomMessages(): Promise<Message[]> {
+  return invoke<Message[]>("list_custom_messages");
+}
+
+export function addCustomMessage(
+  text: string,
+  category: Category,
+  intensity: number,
+): Promise<Message> {
+  return invoke<Message>("add_custom_message", { text, category, intensity });
+}
+
+export function removeCustomMessage(id: string): Promise<void> {
+  return invoke<void>("remove_custom_message", { id });
 }
 
 export function onSettingsChanged(

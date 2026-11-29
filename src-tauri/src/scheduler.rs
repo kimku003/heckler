@@ -187,23 +187,31 @@ pub async fn run(app: AppHandle, mut settings: watch::Receiver<Settings>) {
         };
         let current_settings = settings.borrow().clone();
 
-        let message = {
-            let runtime = match state.runtime.lock() {
-                Ok(runtime) => runtime,
+        let (message, bank_size) = {
+            let recent = match state.runtime.lock() {
+                Ok(runtime) => runtime.recent.clone(),
                 Err(error) => {
                     log::error!("scheduler runtime lock is poisoned: {error}");
                     return;
                 }
             };
-            pick(
-                &state.bank,
+            let bank = match state.bank.read() {
+                Ok(bank) => bank,
+                Err(error) => {
+                    log::error!("message bank read lock is poisoned: {error}");
+                    return;
+                }
+            };
+            let message = pick(
+                &bank,
                 &current_settings.categories,
                 current_settings.max_intensity,
                 &current_settings.language,
-                &runtime.recent,
+                &recent,
                 &mut rng,
             )
-            .cloned()
+            .cloned();
+            (message, bank.len())
         };
 
         if let Some(message) = message {
@@ -217,7 +225,7 @@ pub async fn run(app: AppHandle, mut settings: watch::Receiver<Settings>) {
                         }
                     };
                     runtime.recent.push_back(message.id);
-                    let recent_limit = (state.bank.len() / 2).min(20);
+                    let recent_limit = (bank_size / 2).min(20);
                     while runtime.recent.len() > recent_limit {
                         runtime.recent.pop_front();
                     }
