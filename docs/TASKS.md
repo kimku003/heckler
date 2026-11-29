@@ -9,7 +9,7 @@ Each task lists acceptance criteria (AC).
 - [x] **T0.1 Create project.** `pnpm create tauri-app` with Svelte + TypeScript (Tauri v2), name `heckler`,
       identifier `com.heckler.app`. Add `pnpm check` and `pnpm lint` scripts (eslint + prettier).
   - AC: `pnpm tauri dev` opens a window; `pnpm check` and `pnpm lint` pass.
-- [ ] **T0.2 Add Rust deps and plugins.** `tauri` feature `tray-icon`; `tauri-plugin-notification`,
+- [x] **T0.2 Add Rust deps and plugins.** `tauri` feature `tray-icon`; `tauri-plugin-notification`,
       `-autostart`, `-store`, `-single-instance`; crates `serde`, `serde_json`, `tokio` (via tauri runtime),
       `rand`, `chrono`, `thiserror`, `log`. JS: matching `@tauri-apps/plugin-*`.
   - AC: builds clean; `capabilities/default.json` contains the permissions from AGENTS.md §7.
