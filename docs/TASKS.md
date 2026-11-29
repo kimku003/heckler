@@ -13,7 +13,7 @@ Each task lists acceptance criteria (AC).
       `-autostart`, `-store`, `-single-instance`; crates `serde`, `serde_json`, `tokio` (via tauri runtime),
       `rand`, `chrono`, `thiserror`, `log`. JS: matching `@tauri-apps/plugin-*`.
   - AC: builds clean; `capabilities/default.json` contains the permissions from AGENTS.md §7.
-- [ ] **T0.3 Repo hygiene.** `.gitignore`, `.editorconfig`, GitHub Actions CI (fmt, clippy, test, check) on 3 OS.
+- [x] **T0.3 Repo hygiene.** `.gitignore`, `.editorconfig`, GitHub Actions CI (fmt, clippy, test, check) on 3 OS.
   - AC: CI green on a fresh push.
 
 ## M1: Tray + notifications
