@@ -1,0 +1,35 @@
+{
+  "name": "heckler",
+  "version": "0.1.0",
+  "description": "A lightweight cross-platform tray app for sarcastic notifications.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "lint": "eslint . && prettier --check \"src/**/*.{js,ts,svelte,html}\" package.json tsconfig.json vite.config.js svelte.config.js src-tauri/tauri.conf.json src-tauri/capabilities/default.json --plugin prettier-plugin-svelte",
+    "tauri": "tauri"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.65.1",
+    "@sveltejs/vite-plugin-svelte": "^7.1.2",
+    "@tauri-apps/cli": "^2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "prettier": "^3.10.1",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.56.3",
+    "svelte-check": "^4.6.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.0.16"
+  }
+}
