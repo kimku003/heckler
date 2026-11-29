@@ -35,7 +35,7 @@ Each task lists acceptance criteria (AC).
   - AC: unit test validates schema, ids unique, text <= 140 chars, categories valid.
 - [x] **T2.2 `pick`.** Pure picker with category/intensity/lang filter and recent-exclusion.
   - AC: tests with seeded RNG cover filters, exclusion, empty result.
-- [ ] **T2.3 `scheduler.rs` pure functions.** `next_delay`, `is_quiet`, `next_allowed_time`.
+- [x] **T2.3 `scheduler.rs` pure functions.** `next_delay`, `is_quiet`, `next_allowed_time`.
   - AC: tests incl. midnight-crossing quiet hours and snooze.
 - [ ] **T2.4 Scheduler loop.** Tokio loop with `select!` on sleep vs settings change; wall-clock targets.
   - AC: with min=max=1 minute, a notification fires roughly each minute; changing settings re-plans immediately; no double-fire.

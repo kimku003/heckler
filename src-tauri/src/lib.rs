@@ -4,6 +4,7 @@ use tauri::Manager;
 pub mod error;
 pub mod messages;
 pub mod notify;
+pub mod scheduler;
 mod tray;
 
 #[tauri::command]

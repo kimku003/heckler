@@ -78,7 +78,7 @@ configuration available.
 | `maxIntensity` | 1..3 | 2 | 1 = gentle, 2 = spicy, 3 = brutal |
 | `language` | string | `en` | v1 ships `en` only |
 | `quietHours.enabled` | bool | true | |
-| `quietHours.start` / `end` | `HH:MM` | `22:00` / `08:00` | local time |
+| `quietHours.start` / `end` | `HH:MM` | `22:00` / `08:00` | local time; equal values disable the quiet window |
 | `paused` | bool | false | runtime, persisted |
 | `snoozeUntil` | ISO datetime or null | null | runtime, persisted |
 | `autostart` | bool | false | via plugin |
