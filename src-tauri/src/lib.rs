@@ -42,6 +42,10 @@ pub fn run() {
             let bank = std::sync::Arc::new(messages::load_builtin(app.handle()));
             log::info!("loaded {} built-in messages", bank.len());
             app.manage(bank);
+            let (settings_tx, settings_rx) =
+                tokio::sync::watch::channel(scheduler::ScheduleSettings::default());
+            app.manage(settings_tx);
+            tauri::async_runtime::spawn(scheduler::run(app.handle().clone(), settings_rx));
             tray::build(app.handle())?;
             Ok(())
         })

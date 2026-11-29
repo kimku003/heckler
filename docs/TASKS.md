@@ -37,7 +37,7 @@ Each task lists acceptance criteria (AC).
   - AC: tests with seeded RNG cover filters, exclusion, empty result.
 - [x] **T2.3 `scheduler.rs` pure functions.** `next_delay`, `is_quiet`, `next_allowed_time`.
   - AC: tests incl. midnight-crossing quiet hours and snooze.
-- [ ] **T2.4 Scheduler loop.** Tokio loop with `select!` on sleep vs settings change; wall-clock targets.
+- [x] **T2.4 Scheduler loop.** Tokio loop with `select!` on sleep vs settings change; wall-clock targets.
   - AC: with min=max=1 minute, a notification fires roughly each minute; changing settings re-plans immediately; no double-fire.
 - [ ] **T2.5 Runtime state.** `AppState`, `Runtime`, recent ring buffer, `next_fire_at`.
   - AC: tray status line shows "Next roast in ~N min".

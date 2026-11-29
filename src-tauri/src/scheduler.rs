@@ -1,6 +1,27 @@
+use std::{collections::VecDeque, sync::Arc};
+
 use chrono::{DateTime, Days, Local, LocalResult, NaiveDate, NaiveTime, TimeZone};
-use rand::RngExt;
+use rand::{RngExt, SeedableRng, rngs::StdRng};
+use tauri::{AppHandle, Manager};
 use thiserror::Error;
+use tokio::sync::watch;
+
+use crate::messages::{Category, Message, pick};
+
+#[derive(Clone, Debug)]
+pub struct ScheduleSettings {
+    pub min_minutes: u32,
+    pub max_minutes: u32,
+}
+
+impl Default for ScheduleSettings {
+    fn default() -> Self {
+        Self {
+            min_minutes: 20,
+            max_minutes: 90,
+        }
+    }
+}
 
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum SchedulerError {
@@ -8,11 +29,20 @@ pub enum SchedulerError {
     DateOutOfRange,
 }
 
+#[derive(Debug, Eq, PartialEq)]
+enum WaitOutcome {
+    TargetReached,
+    SettingsChanged,
+    SenderClosed,
+    Failed,
+}
+
 pub fn next_delay(
     min_minutes: u32,
     max_minutes: u32,
     rng: &mut impl RngExt,
 ) -> std::time::Duration {
+    let min_minutes = min_minutes.max(1);
     let max_minutes = max_minutes.max(min_minutes);
     let minutes = rng.random_range(u64::from(min_minutes)..=u64::from(max_minutes));
     std::time::Duration::from_secs(minutes * 60)
@@ -68,12 +98,99 @@ fn local_datetime_at_or_after(date: NaiveDate, time: NaiveTime) -> DateTime<Loca
     }
 }
 
+pub async fn run(app: AppHandle, mut settings: watch::Receiver<ScheduleSettings>) {
+    let mut rng = StdRng::seed_from_u64(rand::rng().random());
+
+    'schedule: loop {
+        let current_settings = settings.borrow().clone();
+        let delay = next_delay(
+            current_settings.min_minutes,
+            current_settings.max_minutes,
+            &mut rng,
+        );
+        let delay = match chrono::Duration::from_std(delay) {
+            Ok(delay) => delay,
+            Err(error) => {
+                log::error!("failed to convert scheduler delay: {error}");
+                return;
+            }
+        };
+        let target = match Local::now().checked_add_signed(delay) {
+            Some(target) => target,
+            None => {
+                log::error!("scheduler target is outside the supported time range");
+                return;
+            }
+        };
+
+        match wait_for_target(target, &mut settings).await {
+            WaitOutcome::TargetReached => {}
+            WaitOutcome::SettingsChanged => continue 'schedule,
+            WaitOutcome::SenderClosed | WaitOutcome::Failed => return,
+        }
+
+        let Some(bank) = app.try_state::<Arc<Vec<Message>>>() else {
+            log::error!("message bank missing when scheduler fired");
+            return;
+        };
+        let bank = Arc::clone(&*bank);
+        let categories = [
+            Category::Dev,
+            Category::Finance,
+            Category::Motivation,
+            Category::Wellness,
+        ];
+        let recent = VecDeque::new();
+
+        if let Some(message) = pick(&bank, &categories, 3, "en", &recent, &mut rng) {
+            if let Err(error) = crate::notify::send(&app, "Heckler", &message.text) {
+                log::error!("scheduled notification failed: {error}");
+            }
+        } else {
+            log::warn!("no eligible messages available for scheduled notification");
+        }
+    }
+}
+
+async fn wait_for_target(
+    target: DateTime<Local>,
+    settings: &mut watch::Receiver<ScheduleSettings>,
+) -> WaitOutcome {
+    loop {
+        let now = Local::now();
+        if now >= target {
+            return WaitOutcome::TargetReached;
+        }
+
+        let remaining = match target.signed_duration_since(now).to_std() {
+            Ok(remaining) => remaining,
+            Err(error) => {
+                log::error!("failed to calculate remaining scheduler delay: {error}");
+                return WaitOutcome::Failed;
+            }
+        };
+
+        tokio::select! {
+            _ = tokio::time::sleep(remaining) => {}
+            result = settings.changed() => {
+                return if result.is_ok() {
+                    WaitOutcome::SettingsChanged
+                } else {
+                    WaitOutcome::SenderClosed
+                };
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use chrono::{Datelike, Local, NaiveTime, TimeZone};
     use rand::{SeedableRng, rngs::StdRng};
 
-    use super::{is_quiet, next_allowed_time, next_delay};
+    use super::{
+        ScheduleSettings, WaitOutcome, is_quiet, next_allowed_time, next_delay, wait_for_target,
+    };
 
     fn local_datetime(hour: u32, minute: u32) -> chrono::DateTime<Local> {
         Local
@@ -94,6 +211,13 @@ mod tests {
             let delay = next_delay(20, 90, &mut rng);
             assert!((20 * 60..=90 * 60).contains(&delay.as_secs()));
         }
+    }
+
+    #[test]
+    fn next_delay_enforces_the_one_minute_floor() {
+        let mut rng = StdRng::seed_from_u64(1);
+
+        assert_eq!(next_delay(0, 0, &mut rng).as_secs(), 60);
     }
 
     #[test]
@@ -129,5 +253,22 @@ mod tests {
             .expect("target date is in range");
 
         assert_eq!(allowed, snooze);
+    }
+
+    #[tokio::test]
+    async fn settings_change_interrupts_the_current_wait() {
+        let (sender, mut receiver) = tokio::sync::watch::channel(ScheduleSettings::default());
+        sender
+            .send(ScheduleSettings {
+                min_minutes: 1,
+                max_minutes: 1,
+            })
+            .expect("scheduler receiver exists");
+
+        let target = Local::now() + chrono::Duration::minutes(10);
+        assert_eq!(
+            wait_for_target(target, &mut receiver).await,
+            WaitOutcome::SettingsChanged
+        );
     }
 }
