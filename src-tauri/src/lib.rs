@@ -2,6 +2,7 @@
 use tauri::Manager;
 
 pub mod error;
+pub mod messages;
 pub mod notify;
 mod tray;
 
@@ -37,6 +38,9 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            let bank = std::sync::Arc::new(messages::load_builtin(app.handle()));
+            log::info!("loaded {} built-in messages", bank.len());
+            app.manage(bank);
             tray::build(app.handle())?;
             Ok(())
         })

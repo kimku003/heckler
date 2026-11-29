@@ -31,7 +31,7 @@ Each task lists acceptance criteria (AC).
 
 ## M2: Messages + scheduler
 
-- [ ] **T2.1 Message bank.** Add `resources/messages.json` (seed provided), `messages.rs` loader, bundle resource in `tauri.conf.json`.
+- [x] **T2.1 Message bank.** Add `resources/messages.json` (seed provided), `messages.rs` loader, bundle resource in `tauri.conf.json`.
   - AC: unit test validates schema, ids unique, text <= 140 chars, categories valid.
 - [ ] **T2.2 `pick`.** Pure picker with category/intensity/lang filter and recent-exclusion.
   - AC: tests with seeded RNG cover filters, exclusion, empty result.
