@@ -1,4 +1,6 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+mod tray;
+
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
@@ -16,6 +18,10 @@ pub fn run() {
                 api.prevent_close();
                 let _ = window.hide();
             }
+        })
+        .setup(|app| {
+            tray::build(app.handle())?;
+            Ok(())
         })
         .invoke_handler(tauri::generate_handler![greet])
         .run(tauri::generate_context!())
