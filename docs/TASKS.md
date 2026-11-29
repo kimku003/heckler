@@ -57,7 +57,7 @@ Each task lists acceptance criteria (AC).
 
 - [x] **T4.1 Pause / Resume / Snooze** in tray and commands (1 h, 4 h, until tomorrow 08:00).
   - AC: no notifications while paused/snoozed; tray labels update; state persists across restarts.
-- [ ] **T4.2 Quiet hours** (settings + scheduler).
+- [x] **T4.2 Quiet hours** (settings + scheduler).
   - AC: no fire inside window; next fire is pushed to window end + random delay.
 - [ ] **T4.3 Autostart toggle** in settings + command.
   - AC: toggling on/off works on the dev OS; reflects real state on load.

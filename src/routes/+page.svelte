@@ -197,6 +197,37 @@
     }
   }
 
+  function updateQuietHoursEnabled(event: Event) {
+    if (!settings) {
+      return;
+    }
+    settings.quietHours.enabled = (
+      event.currentTarget as HTMLInputElement
+    ).checked;
+    scheduleSave();
+  }
+
+  function updateQuietHourTime(field: "start" | "end", event: Event) {
+    if (!settings) {
+      return;
+    }
+    const value = (event.currentTarget as HTMLInputElement).value;
+    if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+      settings.quietHours[field] = value;
+      scheduleSave();
+    }
+  }
+
+  function resetQuietHourTime(field: "start" | "end", event: Event) {
+    if (!settings) {
+      return;
+    }
+    const input = event.currentTarget as HTMLInputElement;
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(input.value)) {
+      input.value = settings.quietHours[field];
+    }
+  }
+
   async function sendTest() {
     sendingTest = true;
     testMessage = null;
@@ -291,6 +322,40 @@
           <option value="3">Brutal</option>
         </select>
       </label>
+    </section>
+
+    <section>
+      <h2>Quiet hours</h2>
+      <label class="choice quiet-toggle">
+        <input
+          type="checkbox"
+          checked={settings.quietHours.enabled}
+          onchange={updateQuietHoursEnabled}
+        />
+        Enable quiet hours
+      </label>
+      <div class="frequency">
+        <label>
+          Start
+          <input
+            type="time"
+            value={settings.quietHours.start}
+            disabled={!settings.quietHours.enabled}
+            onchange={(event) => updateQuietHourTime("start", event)}
+            onblur={(event) => resetQuietHourTime("start", event)}
+          />
+        </label>
+        <label>
+          End
+          <input
+            type="time"
+            value={settings.quietHours.end}
+            disabled={!settings.quietHours.enabled}
+            onchange={(event) => updateQuietHourTime("end", event)}
+            onblur={(event) => resetQuietHourTime("end", event)}
+          />
+        </label>
+      </div>
     </section>
 
     <section class="actions">

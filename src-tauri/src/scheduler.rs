@@ -10,6 +10,10 @@ use crate::{messages::pick, settings::Settings, state::AppState};
 pub enum SchedulerError {
     #[error("quiet-hours end date is out of range")]
     DateOutOfRange,
+    #[error("quiet-hours settings contain an invalid time")]
+    InvalidQuietHours,
+    #[error("scheduler target is outside the supported time range")]
+    TargetOutOfRange,
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -69,6 +73,55 @@ pub fn next_allowed_time(
     Ok(allowed)
 }
 
+pub fn next_fire_time(
+    now: DateTime<Local>,
+    settings: &Settings,
+    rng: &mut impl RngExt,
+) -> Result<DateTime<Local>, SchedulerError> {
+    let delay =
+        chrono::Duration::from_std(next_delay(settings.min_minutes, settings.max_minutes, rng))
+            .map_err(|_| SchedulerError::TargetOutOfRange)?;
+    let mut target = now
+        .checked_add_signed(delay)
+        .ok_or(SchedulerError::TargetOutOfRange)?;
+    let snooze_until = settings
+        .snooze_until
+        .as_deref()
+        .and_then(parse_snooze_until);
+    target = next_allowed_time(target, None, snooze_until)?;
+
+    let Some(quiet_hours) = quiet_hours_window(settings)? else {
+        return Ok(target);
+    };
+
+    let allowed = next_allowed_time(target, Some(quiet_hours), None)?;
+    if allowed == target {
+        return Ok(target);
+    }
+
+    let quiet_end_delay =
+        chrono::Duration::from_std(next_delay(settings.min_minutes, settings.max_minutes, rng))
+            .map_err(|_| SchedulerError::TargetOutOfRange)?;
+    let delayed_target = allowed
+        .checked_add_signed(quiet_end_delay)
+        .ok_or(SchedulerError::TargetOutOfRange)?;
+    next_allowed_time(delayed_target, Some(quiet_hours), None)
+}
+
+fn quiet_hours_window(
+    settings: &Settings,
+) -> Result<Option<(NaiveTime, NaiveTime)>, SchedulerError> {
+    if !settings.quiet_hours.enabled {
+        return Ok(None);
+    }
+
+    let start = NaiveTime::parse_from_str(&settings.quiet_hours.start, "%H:%M")
+        .map_err(|_| SchedulerError::InvalidQuietHours)?;
+    let end = NaiveTime::parse_from_str(&settings.quiet_hours.end, "%H:%M")
+        .map_err(|_| SchedulerError::InvalidQuietHours)?;
+    Ok(Some((start, end)))
+}
+
 fn local_datetime_at_or_after(date: NaiveDate, time: NaiveTime) -> DateTime<Local> {
     let mut local = date.and_time(time);
 
@@ -105,33 +158,10 @@ pub async fn run(app: AppHandle, mut settings: watch::Receiver<Settings>) {
             continue 'schedule;
         }
 
-        let delay = next_delay(
-            current_settings.min_minutes,
-            current_settings.max_minutes,
-            &mut rng,
-        );
-        let delay = match chrono::Duration::from_std(delay) {
-            Ok(delay) => delay,
-            Err(error) => {
-                log::error!("failed to convert scheduler delay: {error}");
-                return;
-            }
-        };
-        let target = match Local::now().checked_add_signed(delay) {
-            Some(target) => target,
-            None => {
-                log::error!("scheduler target is outside the supported time range");
-                return;
-            }
-        };
-        let snooze_until = current_settings
-            .snooze_until
-            .as_deref()
-            .and_then(parse_snooze_until);
-        let target = match next_allowed_time(target, None, snooze_until) {
+        let target = match next_fire_time(Local::now(), &current_settings, &mut rng) {
             Ok(target) => target,
             Err(error) => {
-                log::error!("failed to calculate snoozed scheduler target: {error}");
+                log::error!("failed to calculate next scheduler target: {error}");
                 return;
             }
         };
@@ -215,12 +245,24 @@ fn parse_snooze_until(value: &str) -> Option<DateTime<Local>> {
 }
 
 fn should_fire(settings: &Settings, now: DateTime<Local>) -> bool {
-    !settings.paused
-        && !settings
+    if settings.paused
+        || settings
             .snooze_until
             .as_deref()
             .and_then(parse_snooze_until)
             .is_some_and(|snooze_until| snooze_until > now)
+    {
+        return false;
+    }
+
+    match quiet_hours_window(settings) {
+        Ok(Some((start, end))) => !is_quiet(now.time(), start, end),
+        Ok(None) => true,
+        Err(error) => {
+            log::error!("cannot validate quiet hours before firing: {error}");
+            false
+        }
+    }
 }
 
 fn set_next_fire_at(app: &AppHandle, target: Option<DateTime<Local>>) -> bool {
@@ -281,10 +323,10 @@ mod tests {
     use rand::{SeedableRng, rngs::StdRng};
 
     use super::{
-        WaitOutcome, is_quiet, next_allowed_time, next_delay, should_fire, tomorrow_at_eight,
-        wait_for_target,
+        WaitOutcome, is_quiet, next_allowed_time, next_delay, next_fire_time, should_fire,
+        tomorrow_at_eight, wait_for_target,
     };
-    use crate::settings::Settings;
+    use crate::settings::{QuietHours, Settings};
 
     fn local_datetime(hour: u32, minute: u32) -> chrono::DateTime<Local> {
         Local
@@ -378,6 +420,82 @@ mod tests {
             ..Settings::default()
         };
         assert!(should_fire(&resumed, now));
+    }
+
+    #[test]
+    fn next_fire_time_waits_until_quiet_hours_end_then_adds_a_random_delay() {
+        let now = local_datetime(21, 50);
+        let settings = Settings {
+            min_minutes: 30,
+            max_minutes: 30,
+            quiet_hours: QuietHours {
+                enabled: true,
+                start: "22:00".to_owned(),
+                end: "08:00".to_owned(),
+            },
+            ..Settings::default()
+        };
+        let mut rng = StdRng::seed_from_u64(42);
+
+        let target = next_fire_time(now, &settings, &mut rng).expect("target is in range");
+
+        assert_eq!(target.date_naive().day(), 16);
+        assert_eq!(target.time(), time(8, 30));
+    }
+
+    #[test]
+    fn next_fire_time_keeps_the_random_target_when_quiet_hours_are_disabled() {
+        let now = local_datetime(21, 50);
+        let settings = Settings {
+            min_minutes: 30,
+            max_minutes: 30,
+            quiet_hours: QuietHours {
+                enabled: false,
+                ..QuietHours::default()
+            },
+            ..Settings::default()
+        };
+        let mut rng = StdRng::seed_from_u64(42);
+
+        let target = next_fire_time(now, &settings, &mut rng).expect("target is in range");
+
+        assert_eq!(target, now + chrono::Duration::minutes(30));
+    }
+
+    #[test]
+    fn next_fire_time_handles_quiet_windows_longer_than_the_random_delay() {
+        let now = local_datetime(23, 50);
+        let settings = Settings {
+            min_minutes: 30,
+            max_minutes: 30,
+            quiet_hours: QuietHours {
+                enabled: true,
+                start: "00:00".to_owned(),
+                end: "23:59".to_owned(),
+            },
+            ..Settings::default()
+        };
+        let mut rng = StdRng::seed_from_u64(42);
+
+        let target = next_fire_time(now, &settings, &mut rng).expect("target is in range");
+
+        assert_eq!(target.date_naive().day(), 17);
+        assert_eq!(target.time(), time(23, 59));
+    }
+
+    #[test]
+    fn scheduler_rejects_firing_inside_enabled_quiet_hours() {
+        let now = local_datetime(23, 0);
+        let settings = Settings {
+            quiet_hours: QuietHours {
+                enabled: true,
+                start: "22:00".to_owned(),
+                end: "08:00".to_owned(),
+            },
+            ..Settings::default()
+        };
+
+        assert!(!should_fire(&settings, now));
     }
 
     #[tokio::test]
