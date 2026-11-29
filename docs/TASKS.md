@@ -48,7 +48,7 @@ Each task lists acceptance criteria (AC).
   - AC: tests for validation; settings survive restart.
 - [x] **T3.2 Commands.** `get_settings`, `update_settings`, `get_status`, `send_test_notification`; events emitted.
   - AC: callable from JS; errors are readable strings.
-- [ ] **T3.3 Frontend API layer.** `types.ts`, `api.ts`, event listeners, hydrated `$state`.
+- [x] **T3.3 Frontend API layer.** `types.ts`, `api.ts`, event listeners, hydrated `$state`.
   - AC: no `invoke` outside `api.ts`.
 - [ ] **T3.4 Settings UI.** Frequency (min/max), categories, intensity, test button; live-save debounced; light/dark.
   - AC: edits apply live and persist; invalid ranges are prevented in UI and clamped in Rust.
