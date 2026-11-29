@@ -19,7 +19,13 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     }
 
     tray.on_menu_event(|app, event| match event.id.as_ref() {
-        "test" => log::info!("Tray test notification requested"),
+        "test" => {
+            log::info!("Tray test notification requested");
+            let (title, body) = crate::notify::test_message();
+            if let Err(error) = crate::notify::send(app, title, body) {
+                log::error!("failed to send tray test notification: {error}");
+            }
+        }
         "settings" => show_settings(app),
         "quit" => app.exit(0),
         _ => {}

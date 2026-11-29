@@ -22,7 +22,7 @@ Each task lists acceptance criteria (AC).
   - AC: app launches with no window; closing the window never exits the app.
 - [x] **T1.2 Tray icon + minimal menu.** Items: Send test, Settings…, Quit. Placeholder monochrome icon.
   - AC: tray visible on all OS; "Settings…" shows window; "Quit" exits.
-- [ ] **T1.3 `notify.rs`.** `send` + `ensure_permission`. "Send test" shows "You suck at programming."
+- [x] **T1.3 `notify.rs`.** `send` + `ensure_permission`. "Send test" shows "You suck at programming."
   - AC: native notification appears on the dev OS; errors are logged, not panicked.
 - [ ] **T1.4 Single instance.** Second launch shows settings window.
   - AC: launching twice yields one process.
