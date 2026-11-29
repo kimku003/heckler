@@ -26,7 +26,7 @@ Each task lists acceptance criteria (AC).
   - AC: native notification appears on the dev OS; errors are logged, not panicked.
 - [x] **T1.4 Single instance.** Second launch shows settings window.
   - AC: launching twice yields one process.
-- [ ] **T1.5 macOS Accessory policy** (no Dock icon).
+- [x] **T1.5 macOS Accessory policy** (no Dock icon).
   - AC: macOS shows no Dock icon, tray works.
 
 ## M2: Messages + scheduler
