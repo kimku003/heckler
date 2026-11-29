@@ -1,5 +1,5 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-use tauri::Manager;
+use tauri::{AppHandle, Manager};
 use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 
 pub mod commands;
@@ -10,6 +10,31 @@ pub mod scheduler;
 pub mod settings;
 pub mod state;
 mod tray;
+
+fn run_first_run(
+    app: &AppHandle,
+    settings: &mut settings::Settings,
+) -> Result<(), error::AppError> {
+    if !settings.show_welcome {
+        return Ok(());
+    }
+
+    settings.show_welcome = false;
+    settings::save(app, settings)?;
+
+    match notify::ensure_permission(app) {
+        Ok(true) => {
+            let (title, body) = notify::welcome_message();
+            if let Err(error) = notify::send(app, title, body) {
+                log::error!("failed to send first-run welcome notification: {error}");
+            }
+        }
+        Ok(false) => log::info!("welcome notification skipped because permission was not granted"),
+        Err(error) => log::error!("failed to request first-run notification permission: {error}"),
+    }
+
+    Ok(())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -49,6 +74,7 @@ pub fn run() {
                 settings.autostart = autostart_enabled;
                 settings::save(app.handle(), &settings)?;
             }
+            run_first_run(app.handle(), &mut settings)?;
             let (settings_tx, settings_rx) = tokio::sync::watch::channel(settings);
             app.manage(state::AppState {
                 settings: settings_tx,

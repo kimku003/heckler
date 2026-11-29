@@ -61,7 +61,7 @@ Each task lists acceptance criteria (AC).
   - AC: no fire inside window; next fire is pushed to window end + random delay.
 - [x] **T4.3 Autostart toggle** in settings + command.
   - AC: toggling on/off works on the dev OS; reflects real state on load.
-- [ ] **T4.4 First-run.** Permission request + one welcome notification, `showWelcome` cleared.
+- [x] **T4.4 First-run.** Permission request + one welcome notification, `showWelcome` cleared.
   - AC: occurs once only.
 
 ## M5: Polish and release

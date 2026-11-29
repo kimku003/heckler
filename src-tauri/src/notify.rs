@@ -6,6 +6,13 @@ pub fn test_message() -> (&'static str, &'static str) {
     ("Heckler", "You suck at programming.")
 }
 
+pub fn welcome_message() -> (&'static str, &'static str) {
+    (
+        "Heckler",
+        "Welcome to Heckler. Your code is about to get roasted.",
+    )
+}
+
 pub fn send(app: &AppHandle, title: &str, body: &str) -> Result<(), AppError> {
     match app.notification().builder().title(title).body(body).show() {
         Ok(()) => {
@@ -38,10 +45,21 @@ pub fn ensure_permission(app: &AppHandle) -> Result<bool, AppError> {
 
 #[cfg(test)]
 mod tests {
-    use super::test_message;
+    use super::{test_message, welcome_message};
 
     #[test]
     fn test_notification_uses_required_copy() {
         assert_eq!(test_message(), ("Heckler", "You suck at programming."));
+    }
+
+    #[test]
+    fn welcome_notification_has_playful_onboarding_copy() {
+        assert_eq!(
+            welcome_message(),
+            (
+                "Heckler",
+                "Welcome to Heckler. Your code is about to get roasted."
+            )
+        );
     }
 }
