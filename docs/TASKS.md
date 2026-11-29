@@ -18,7 +18,7 @@ Each task lists acceptance criteria (AC).
 
 ## M1: Tray + notifications
 
-- [ ] **T1.1 Hidden-by-default window.** Main window `visible: false`, size ~420×560, close = hide.
+- [x] **T1.1 Hidden-by-default window.** Main window `visible: false`, size ~420×560, close = hide.
   - AC: app launches with no window; closing the window never exits the app.
 - [ ] **T1.2 Tray icon + minimal menu.** Items: Send test, Settings…, Quit. Placeholder monochrome icon.
   - AC: tray visible on all OS; "Settings…" shows window; "Quit" exits.
