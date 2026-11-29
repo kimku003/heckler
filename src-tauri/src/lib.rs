@@ -53,6 +53,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::update_settings,
+            commands::set_paused,
+            commands::snooze,
             commands::get_status,
             commands::send_test_notification
         ])

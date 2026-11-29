@@ -8,6 +8,7 @@ use tauri::{
 use crate::state::AppState;
 
 struct StatusMenuItem(MenuItem<tauri::Wry>);
+struct PauseMenuItem(MenuItem<tauri::Wry>);
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let status = MenuItem::with_id(
@@ -17,11 +18,34 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         false,
         None::<&str>,
     )?;
+    let pause = MenuItem::with_id(app, "pause_toggle", "Pause", true, None::<&str>)?;
+    let snooze_1h = MenuItem::with_id(app, "snooze_1h", "Snooze 1 hour", true, None::<&str>)?;
+    let snooze_4h = MenuItem::with_id(app, "snooze_4h", "Snooze 4 hours", true, None::<&str>)?;
+    let snooze_tomorrow = MenuItem::with_id(
+        app,
+        "snooze_tomorrow",
+        "Snooze until tomorrow 08:00",
+        true,
+        None::<&str>,
+    )?;
     let test = MenuItem::with_id(app, "test", "Send test", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&status, &test, &settings, &quit])?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &status,
+            &pause,
+            &snooze_1h,
+            &snooze_4h,
+            &snooze_tomorrow,
+            &test,
+            &settings,
+            &quit,
+        ],
+    )?;
     app.manage(StatusMenuItem(status));
+    app.manage(PauseMenuItem(pause));
 
     let mut tray = TrayIconBuilder::with_id("heckler-tray")
         .menu(&menu)
@@ -32,6 +56,22 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     }
 
     tray.on_menu_event(|app, event| match event.id.as_ref() {
+        "pause_toggle" => toggle_pause(app),
+        "snooze_1h" => {
+            if let Err(error) = crate::commands::snooze_for_app(app, 60) {
+                log::error!("failed to snooze for one hour: {error}");
+            }
+        }
+        "snooze_4h" => {
+            if let Err(error) = crate::commands::snooze_for_app(app, 240) {
+                log::error!("failed to snooze for four hours: {error}");
+            }
+        }
+        "snooze_tomorrow" => {
+            if let Err(error) = crate::commands::snooze_until_tomorrow_from_app(app) {
+                log::error!("failed to snooze until tomorrow: {error}");
+            }
+        }
         "test" => {
             log::info!("Tray test notification requested");
             let (title, body) = crate::notify::test_message();
@@ -54,6 +94,8 @@ pub fn refresh(app: &AppHandle) {
         return;
     };
 
+    let settings = state.settings.subscribe();
+    let paused = settings.borrow().paused;
     let next_fire_at = match state.runtime.lock() {
         Ok(runtime) => runtime.next_fire_at,
         Err(error) => {
@@ -66,12 +108,44 @@ pub fn refresh(app: &AppHandle) {
         log::error!("tray status menu item is missing");
         return;
     };
-    if let Err(error) = status.0.set_text(status_text(next_fire_at, Local::now())) {
+    if let Err(error) = status
+        .0
+        .set_text(status_text(next_fire_at, Local::now(), paused))
+    {
         log::error!("failed to refresh tray status: {error}");
+    }
+
+    let Some(pause) = app.try_state::<PauseMenuItem>() else {
+        log::error!("tray pause menu item is missing");
+        return;
+    };
+    let pause_label = if paused { "Resume" } else { "Pause" };
+    if let Err(error) = pause.0.set_text(pause_label) {
+        log::error!("failed to refresh tray pause label: {error}");
     }
 }
 
-fn status_text(next_fire_at: Option<DateTime<Local>>, now: DateTime<Local>) -> String {
+fn toggle_pause(app: &AppHandle) {
+    let Some(state) = app.try_state::<AppState>() else {
+        log::error!("application state missing while toggling pause");
+        return;
+    };
+    let settings = state.settings.subscribe();
+    let paused = settings.borrow().paused;
+    if let Err(error) = crate::commands::set_paused_from_app(app, !paused) {
+        log::error!("failed to toggle pause: {error}");
+    }
+}
+
+fn status_text(
+    next_fire_at: Option<DateTime<Local>>,
+    now: DateTime<Local>,
+    paused: bool,
+) -> String {
+    if paused {
+        return "Paused".to_owned();
+    }
+
     match next_fire_at {
         Some(target) => {
             let seconds = target.signed_duration_since(now).num_seconds().max(0);
@@ -107,8 +181,18 @@ mod tests {
             .expect("test datetime is valid");
 
         assert_eq!(
-            status_text(Some(next_fire_at), now),
+            status_text(Some(next_fire_at), now, false),
             "Next roast in ~35 min"
         );
+    }
+
+    #[test]
+    fn status_line_shows_paused_state() {
+        let now = Local
+            .with_ymd_and_hms(2026, 1, 15, 9, 0, 0)
+            .single()
+            .expect("test datetime is valid");
+
+        assert_eq!(status_text(None, now, true), "Paused");
     }
 }

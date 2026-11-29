@@ -1,3 +1,4 @@
+use chrono::{Duration, Local};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -26,19 +27,31 @@ pub fn get_settings(state: State<'_, AppState>) -> Settings {
 pub fn update_settings(
     app: AppHandle,
     state: State<'_, AppState>,
-    mut settings: Settings,
+    settings: Settings,
 ) -> Result<Settings, String> {
-    settings.validate();
-    settings::save(&app, &settings).map_err(|error| error.to_string())?;
-    state.settings.send_replace(settings.clone());
+    persist_settings(&app, &state, settings)
+}
 
-    app.emit("settings-changed", settings.clone())
-        .map_err(|error| format!("failed to emit settings-changed event: {error}"))?;
+#[tauri::command]
+pub fn set_paused(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    paused: bool,
+) -> Result<Status, String> {
+    let mut settings = settings_from_state(&state);
+    settings.paused = paused;
+    persist_settings(&app, &state, settings)?;
+    status_from_state(&state)
+}
 
-    emit_status(&app)?;
-    crate::tray::refresh(&app);
-
-    Ok(settings)
+#[tauri::command]
+pub fn snooze(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    minutes: Option<u32>,
+    until_tomorrow: bool,
+) -> Result<Status, String> {
+    snooze_with_state(&app, &state, minutes, until_tomorrow)
 }
 
 #[tauri::command]
@@ -61,9 +74,85 @@ pub fn emit_status(app: &AppHandle) -> Result<(), String> {
         .map_err(|error| format!("failed to emit status-changed event: {error}"))
 }
 
+pub fn set_paused_from_app(app: &AppHandle, paused: bool) -> Result<(), String> {
+    let state = app
+        .try_state::<AppState>()
+        .ok_or_else(|| "application state is unavailable".to_owned())?;
+    let mut settings = settings_from_state(&state);
+    settings.paused = paused;
+    persist_settings(app, &state, settings).map(|_| ())
+}
+
+pub fn snooze_for_app(app: &AppHandle, minutes: u32) -> Result<(), String> {
+    let state = app
+        .try_state::<AppState>()
+        .ok_or_else(|| "application state is unavailable".to_owned())?;
+    snooze_with_state(app, &state, Some(minutes), false).map(|_| ())
+}
+
+pub fn snooze_until_tomorrow_from_app(app: &AppHandle) -> Result<(), String> {
+    let state = app
+        .try_state::<AppState>()
+        .ok_or_else(|| "application state is unavailable".to_owned())?;
+    snooze_with_state(app, &state, None, true).map(|_| ())
+}
+
+fn persist_settings(
+    app: &AppHandle,
+    state: &AppState,
+    mut settings: Settings,
+) -> Result<Settings, String> {
+    settings.validate();
+    settings::save(app, &settings).map_err(|error| error.to_string())?;
+    state.settings.send_replace(settings.clone());
+
+    app.emit("settings-changed", settings)
+        .map_err(|error| format!("failed to emit settings-changed event: {error}"))?;
+    emit_status(app)?;
+    crate::tray::refresh(app);
+    Ok(state.settings.subscribe().borrow().clone())
+}
+
+fn snooze_with_state(
+    app: &AppHandle,
+    state: &AppState,
+    minutes: Option<u32>,
+    until_tomorrow: bool,
+) -> Result<Status, String> {
+    let snooze_until = snooze_deadline(minutes, until_tomorrow, Local::now())?;
+    let mut settings = settings_from_state(state);
+    settings.snooze_until = Some(snooze_until.to_rfc3339());
+    persist_settings(app, state, settings)?;
+    status_from_state(state)
+}
+
+fn snooze_deadline(
+    minutes: Option<u32>,
+    until_tomorrow: bool,
+    now: chrono::DateTime<Local>,
+) -> Result<chrono::DateTime<Local>, String> {
+    if until_tomorrow {
+        if minutes.is_some() {
+            return Err("choose either a snooze duration or until tomorrow".to_owned());
+        }
+        return crate::scheduler::tomorrow_at_eight(now).map_err(|error| error.to_string());
+    }
+
+    let minutes = minutes.ok_or_else(|| "snooze duration is required".to_owned())?;
+    if minutes == 0 {
+        return Err("snooze duration must be at least one minute".to_owned());
+    }
+    now.checked_add_signed(Duration::minutes(i64::from(minutes)))
+        .ok_or_else(|| "snooze time is outside the supported range".to_owned())
+}
+
+fn settings_from_state(state: &AppState) -> Settings {
+    let settings = state.settings.subscribe();
+    settings.borrow().clone()
+}
+
 fn status_from_state(state: &AppState) -> Result<Status, String> {
-    let receiver = state.settings.subscribe();
-    let settings = receiver.borrow().clone();
+    let settings = settings_from_state(state);
     let runtime = state
         .runtime
         .lock()
@@ -79,8 +168,9 @@ fn status_from_state(state: &AppState) -> Result<Status, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Status, status_from_state};
+    use super::{Status, snooze_deadline, status_from_state};
     use crate::{messages::Message, settings::Settings, state::AppState};
+    use chrono::{Datelike, Duration, Local, TimeZone};
     use std::{sync::Arc, sync::Mutex};
     use tokio::sync::watch;
 
@@ -112,5 +202,33 @@ mod tests {
         assert!(!status.paused);
         assert_eq!(status.bank_size, 0);
         assert_eq!(status.next_fire_at, None);
+    }
+
+    #[test]
+    fn snooze_deadline_supports_duration_and_tomorrow() {
+        let now = Local
+            .with_ymd_and_hms(2026, 1, 15, 21, 30, 0)
+            .single()
+            .expect("test datetime is valid");
+
+        assert_eq!(
+            snooze_deadline(Some(60), false, now).expect("one hour is valid"),
+            now + Duration::hours(1)
+        );
+        let tomorrow = snooze_deadline(None, true, now).expect("tomorrow's local time is valid");
+        assert_eq!(tomorrow.date_naive().day(), 16);
+        assert_eq!(
+            tomorrow.time(),
+            chrono::NaiveTime::from_hms_opt(8, 0, 0).expect("08:00 is a valid time")
+        );
+    }
+
+    #[test]
+    fn snooze_deadline_rejects_missing_zero_and_conflicting_arguments() {
+        let now = Local::now();
+
+        assert!(snooze_deadline(None, false, now).is_err());
+        assert!(snooze_deadline(Some(0), false, now).is_err());
+        assert!(snooze_deadline(Some(60), true, now).is_err());
     }
 }

@@ -81,11 +81,30 @@ fn local_datetime_at_or_after(date: NaiveDate, time: NaiveTime) -> DateTime<Loca
     }
 }
 
+pub fn tomorrow_at_eight(now: DateTime<Local>) -> Result<DateTime<Local>, SchedulerError> {
+    let date = now
+        .date_naive()
+        .checked_add_days(Days::new(1))
+        .ok_or(SchedulerError::DateOutOfRange)?;
+    let time = NaiveTime::from_hms_opt(8, 0, 0).ok_or(SchedulerError::DateOutOfRange)?;
+    Ok(local_datetime_at_or_after(date, time))
+}
+
 pub async fn run(app: AppHandle, mut settings: watch::Receiver<Settings>) {
     let mut rng = StdRng::seed_from_u64(rand::rng().random());
 
     'schedule: loop {
         let current_settings = settings.borrow().clone();
+        if current_settings.paused {
+            if !set_next_fire_at(&app, None) {
+                return;
+            }
+            if settings.changed().await.is_err() {
+                return;
+            }
+            continue 'schedule;
+        }
+
         let delay = next_delay(
             current_settings.min_minutes,
             current_settings.max_minutes,
@@ -105,6 +124,17 @@ pub async fn run(app: AppHandle, mut settings: watch::Receiver<Settings>) {
                 return;
             }
         };
+        let snooze_until = current_settings
+            .snooze_until
+            .as_deref()
+            .and_then(parse_snooze_until);
+        let target = match next_allowed_time(target, None, snooze_until) {
+            Ok(target) => target,
+            Err(error) => {
+                log::error!("failed to calculate snoozed scheduler target: {error}");
+                return;
+            }
+        };
 
         if !set_next_fire_at(&app, Some(target)) {
             return;
@@ -114,6 +144,11 @@ pub async fn run(app: AppHandle, mut settings: watch::Receiver<Settings>) {
             WaitOutcome::TargetReached => {}
             WaitOutcome::SettingsChanged => continue 'schedule,
             WaitOutcome::SenderClosed | WaitOutcome::Failed => return,
+        }
+
+        let current_settings = settings.borrow().clone();
+        if !should_fire(&current_settings, Local::now()) {
+            continue 'schedule;
         }
 
         let Some(state) = app.try_state::<AppState>() else {
@@ -167,6 +202,25 @@ pub async fn run(app: AppHandle, mut settings: watch::Receiver<Settings>) {
             return;
         }
     }
+}
+
+fn parse_snooze_until(value: &str) -> Option<DateTime<Local>> {
+    match DateTime::parse_from_rfc3339(value) {
+        Ok(value) => Some(value.with_timezone(&Local)),
+        Err(error) => {
+            log::error!("invalid snooze timestamp in settings: {error}");
+            None
+        }
+    }
+}
+
+fn should_fire(settings: &Settings, now: DateTime<Local>) -> bool {
+    !settings.paused
+        && !settings
+            .snooze_until
+            .as_deref()
+            .and_then(parse_snooze_until)
+            .is_some_and(|snooze_until| snooze_until > now)
 }
 
 fn set_next_fire_at(app: &AppHandle, target: Option<DateTime<Local>>) -> bool {
@@ -226,7 +280,10 @@ mod tests {
     use chrono::{Datelike, Local, NaiveTime, TimeZone};
     use rand::{SeedableRng, rngs::StdRng};
 
-    use super::{WaitOutcome, is_quiet, next_allowed_time, next_delay, wait_for_target};
+    use super::{
+        WaitOutcome, is_quiet, next_allowed_time, next_delay, should_fire, tomorrow_at_eight,
+        wait_for_target,
+    };
     use crate::settings::Settings;
 
     fn local_datetime(hour: u32, minute: u32) -> chrono::DateTime<Local> {
@@ -290,6 +347,37 @@ mod tests {
             .expect("target date is in range");
 
         assert_eq!(allowed, snooze);
+    }
+
+    #[test]
+    fn tomorrow_at_eight_uses_the_next_local_calendar_day() {
+        let now = local_datetime(21, 0);
+        let target = tomorrow_at_eight(now).expect("next day is in range");
+
+        assert_eq!(target.date_naive().day(), 16);
+        assert_eq!(target.time(), time(8, 0));
+    }
+
+    #[test]
+    fn scheduler_rejects_paused_and_future_snoozed_settings() {
+        let now = local_datetime(9, 0);
+        let paused = Settings {
+            paused: true,
+            ..Settings::default()
+        };
+        assert!(!should_fire(&paused, now));
+
+        let snoozed = Settings {
+            snooze_until: Some((now + chrono::Duration::minutes(1)).to_rfc3339()),
+            ..Settings::default()
+        };
+        assert!(!should_fire(&snoozed, now));
+
+        let resumed = Settings {
+            snooze_until: Some((now - chrono::Duration::minutes(1)).to_rfc3339()),
+            ..Settings::default()
+        };
+        assert!(should_fire(&resumed, now));
     }
 
     #[tokio::test]

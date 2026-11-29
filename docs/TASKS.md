@@ -55,7 +55,7 @@ Each task lists acceptance criteria (AC).
 
 ## M4: Control and system integration
 
-- [ ] **T4.1 Pause / Resume / Snooze** in tray and commands (1 h, 4 h, until tomorrow 08:00).
+- [x] **T4.1 Pause / Resume / Snooze** in tray and commands (1 h, 4 h, until tomorrow 08:00).
   - AC: no notifications while paused/snoozed; tray labels update; state persists across restarts.
 - [ ] **T4.2 Quiet hours** (settings + scheduler).
   - AC: no fire inside window; next fire is pushed to window end + random delay.
