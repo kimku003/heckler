@@ -1,6 +1,7 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 use tauri::Manager;
 
+pub mod commands;
 pub mod error;
 pub mod messages;
 pub mod notify;
@@ -8,11 +9,6 @@ pub mod scheduler;
 pub mod settings;
 pub mod state;
 mod tray;
-
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -54,7 +50,12 @@ pub fn run() {
             tauri::async_runtime::spawn(scheduler::run(app.handle().clone(), settings_rx));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![
+            commands::get_settings,
+            commands::update_settings,
+            commands::get_status,
+            commands::send_test_notification
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

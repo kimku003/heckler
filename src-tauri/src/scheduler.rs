@@ -184,6 +184,9 @@ fn set_next_fire_at(app: &AppHandle, target: Option<DateTime<Local>>) -> bool {
     }
 
     crate::tray::refresh(app);
+    if let Err(error) = crate::commands::emit_status(app) {
+        log::error!("failed to emit scheduler status: {error}");
+    }
     true
 }
 

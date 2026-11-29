@@ -46,7 +46,7 @@ Each task lists acceptance criteria (AC).
 
 - [x] **T3.1 `settings.rs`.** Struct, defaults, validation, load/save via plugin-store.
   - AC: tests for validation; settings survive restart.
-- [ ] **T3.2 Commands.** `get_settings`, `update_settings`, `get_status`, `send_test_notification`; events emitted.
+- [x] **T3.2 Commands.** `get_settings`, `update_settings`, `get_status`, `send_test_notification`; events emitted.
   - AC: callable from JS; errors are readable strings.
 - [ ] **T3.3 Frontend API layer.** `types.ts`, `api.ts`, event listeners, hydrated `$state`.
   - AC: no `invoke` outside `api.ts`.
