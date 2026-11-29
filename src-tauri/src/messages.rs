@@ -324,7 +324,7 @@ mod tests {
             .map(|message| message.category.clone())
             .collect();
 
-        assert_eq!(messages.len(), 34);
+        assert!(messages.len() >= 150);
         assert_eq!(ids.len(), messages.len());
         assert_eq!(
             categories,
@@ -334,6 +334,23 @@ mod tests {
                 Category::Motivation,
                 Category::Wellness,
             ])
+        );
+        let category_counts = [
+            Category::Dev,
+            Category::Finance,
+            Category::Motivation,
+            Category::Wellness,
+        ]
+        .map(|category| {
+            messages
+                .iter()
+                .filter(|message| message.category == category)
+                .count()
+        });
+        assert!(
+            category_counts
+                .into_iter()
+                .all(|count| count * 4 >= messages.len())
         );
         assert!(
             messages

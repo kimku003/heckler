@@ -113,7 +113,7 @@ anything that reads as a genuine wish of harm is not.
 
 - Cold install to first troll with zero config: works on all 3 OS.
 - Zero crashes over a 24 h soak test.
-- At least 150 quality messages in the bank by v1.0.
+- At least 150 quality messages in the bank by v1.0; the current bank contains 152.
 
 ## 12. Milestones
 

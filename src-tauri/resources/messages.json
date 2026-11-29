@@ -84,6 +84,188 @@
     "lang": "en"
   },
   {
+    "id": "dev-013",
+    "text": "That TODO has outlived three feature branches.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-014",
+    "text": "Your debugger is doing more work than the code.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-015",
+    "text": "The bug was a typo. The investigation was a trilogy.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-016",
+    "text": "You added a dependency to avoid writing four lines. Efficient.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-017",
+    "text": "Your branch has commitment issues; it has not seen main in weeks.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-018",
+    "text": "The code review found one typo and your weekend found twelve.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-019",
+    "text": "You fixed the test by changing the expected result. Bold.",
+    "category": "dev",
+    "intensity": 3,
+    "lang": "en"
+  },
+  {
+    "id": "dev-020",
+    "text": "Your error handling is a comment saying 'should never happen.'",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-021",
+    "text": "The merge conflict is the only thing here with commitment.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-022",
+    "text": "You opened the terminal to look busy. It noticed.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-023",
+    "text": "The function works, but nobody knows why. Including the function.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-024",
+    "text": "Your test fixture has become the main character.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-025",
+    "text": "The config file has config. This is how it starts.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-026",
+    "text": "You made a helper function to save one keystroke. A legend.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-027",
+    "text": "The README says 'simple.' The source tree disagrees.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-028",
+    "text": "Your variable is called data. The mystery deepens.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-029",
+    "text": "The build is green. Do not make eye contact with it.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-030",
+    "text": "You spent 40 minutes automating a task you do once a year.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-031",
+    "text": "Your local changes are a museum of unfinished ideas.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-032",
+    "text": "The bug only happens in production. It has standards.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-033",
+    "text": "You refactored the code and preserved the bug. Consistency.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-034",
+    "text": "One more abstraction and the function will need a map.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-035",
+    "text": "The API returned an error. You returned a shrug.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "dev-036",
+    "text": "You wrote a script to avoid clicking a button twice.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-037",
+    "text": "Your code comments are now the only documentation.",
+    "category": "dev",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "dev-038",
+    "text": "The linter has concerns, and it has receipts.",
+    "category": "dev",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
     "id": "fin-001",
     "text": "Get rich or die trying.",
     "category": "finance",
@@ -137,6 +319,216 @@
     "text": "Rich people wake up at 5 am. You wake up at 5 pm. Math checks out.",
     "category": "finance",
     "intensity": 3,
+    "lang": "en"
+  },
+  {
+    "id": "fin-009",
+    "text": "Your budget has a line item for 'future me will handle it.'",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-010",
+    "text": "That impulse purchase is now a long-term relationship.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-011",
+    "text": "Your savings plan is mostly a plan.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-012",
+    "text": "You track expenses like a detective avoiding the case.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-013",
+    "text": "The spreadsheet says 'miscellaneous.' It knows what you did.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-014",
+    "text": "You subscribed to a trial and started a new calendar tradition.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-015",
+    "text": "Your wallet just received another plot twist.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-016",
+    "text": "A sale is not a personal invitation.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-017",
+    "text": "Your spending categories are all variations of 'oops.'",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-018",
+    "text": "The budget app is not judging you. The pie chart is.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-019",
+    "text": "Your coffee budget has its own department.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-020",
+    "text": "You bought a planner to organize the plans you never use.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-021",
+    "text": "Your receipts are forming a paper-based investment portfolio.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-022",
+    "text": "That 'limited time offer' has been limited for months.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-023",
+    "text": "You saved money by buying the larger size. Mathematically suspicious.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-024",
+    "text": "Your checkout cart is a wishlist with a countdown timer.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-025",
+    "text": "You have more price alerts than actual plans.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-026",
+    "text": "A subscription renewed. The surprise is traditional now.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-027",
+    "text": "Your financial forecast says 'vibes, with a chance of fees.'",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-028",
+    "text": "The discount was 20%; the item was 100% unnecessary.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-029",
+    "text": "You are diversifying your collection of unused gadgets.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-030",
+    "text": "Your budget's emergency category is just Tuesday.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-031",
+    "text": "You compared prices for an hour to save one coin.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-032",
+    "text": "You called it an investment because 'gadget' felt too honest.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-033",
+    "text": "Your monthly statement is a serialized drama.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-034",
+    "text": "You have a coupon for something you do not need.",
+    "category": "finance",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "fin-035",
+    "text": "The bargain bin has your browsing history.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-036",
+    "text": "Your budget is balanced, if we ignore the numbers.",
+    "category": "finance",
+    "intensity": 3,
+    "lang": "en"
+  },
+  {
+    "id": "fin-037",
+    "text": "That free trial has better follow-through than you do.",
+    "category": "finance",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "fin-038",
+    "text": "You are not saving money by buying it twice.",
+    "category": "finance",
+    "intensity": 1,
     "lang": "en"
   },
   {
@@ -196,6 +588,216 @@
     "lang": "en"
   },
   {
+    "id": "mot-009",
+    "text": "Your goal is clear, somewhere beneath these 18 planning docs.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-010",
+    "text": "You made a playlist for the task. The task remains untouched.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-011",
+    "text": "The perfect moment arrived; you scheduled it for next week.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-012",
+    "text": "You spent the morning preparing to start this afternoon.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-013",
+    "text": "Your calendar is full of aspirations.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-014",
+    "text": "You called procrastination 'strategic buffering.'",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-015",
+    "text": "The first step is still a step, even if you rename it.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-016",
+    "text": "You researched the best way to begin. Beginning remains undefeated.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-017",
+    "text": "Your motivational quote has been waiting longer than the project.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-018",
+    "text": "You have a plan for the plan. Courageous.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-019",
+    "text": "Today is a great day to do the tiny thing you postponed.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-020",
+    "text": "Your progress bar is motivational fiction.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-021",
+    "text": "You renamed the goal instead of moving it.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-022",
+    "text": "Your ambition is booked solid; your task list is available.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-023",
+    "text": "You said 'quick break' with the confidence of a novelist.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-024",
+    "text": "The idea is brilliant. It would be better outside your notes app.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-025",
+    "text": "You turned one task into a lifestyle brand.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-026",
+    "text": "Motivation is not loading. Try the first two minutes.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-027",
+    "text": "Your deadline is approaching with excellent posture.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-028",
+    "text": "You did one tiny task. Please remain humble.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-029",
+    "text": "The new routine is three days old and already has lore.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-030",
+    "text": "You opened a blank document to admire the possibilities.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-031",
+    "text": "Your weekly review has become a weekly promise.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-032",
+    "text": "You are waiting for inspiration. It left a calendar invite.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-033",
+    "text": "The plan is polished. The first draft is still fictional.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-034",
+    "text": "You can make progress before the perfect playlist ends.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-035",
+    "text": "Your focus mode is on; your focus is elsewhere.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-036",
+    "text": "You keep moving the goalpost. It is getting a workout.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "mot-037",
+    "text": "Start messy. Your perfectionism has had enough screen time.",
+    "category": "motivation",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "mot-038",
+    "text": "The next step is small, which is why it is still waiting.",
+    "category": "motivation",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
     "id": "well-001",
     "text": "Drink water. Then back to the bugs.",
     "category": "wellness",
@@ -235,6 +837,230 @@
     "text": "Touch grass. Not metaphorically. Go outside.",
     "category": "wellness",
     "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "well-007",
+    "text": "Your shoulders are auditioning for earrings. Let them relax.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-008",
+    "text": "Take a short screen break; your tabs will keep being tabs.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-009",
+    "text": "Water break. Your mug is beginning to feel decorative.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-010",
+    "text": "Stand up and let your chair enjoy a brief vacation.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-011",
+    "text": "Your posture is a question mark with a keyboard.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-012",
+    "text": "Look at something farther away than the bug.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-013",
+    "text": "Your legs would like a status update.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-014",
+    "text": "Stretch for a moment; the code can survive without an audience.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-015",
+    "text": "Your eyes have stared so long they know the source by heart.",
+    "category": "wellness",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "well-016",
+    "text": "A break is not a merge conflict with productivity.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-017",
+    "text": "Blink twice if your screen has become your entire horizon.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-018",
+    "text": "Your neck is doing unpaid overtime.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-019",
+    "text": "Maybe take a lap; the bug will stay dramatically unresolved.",
+    "category": "wellness",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "well-020",
+    "text": "The water bottle is not a desk ornament.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-021",
+    "text": "Your back would like fewer plot twists.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-022",
+    "text": "Give your hands a stretch before they unionize.",
+    "category": "wellness",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "well-023",
+    "text": "The chair is comfortable; that is not a legally binding contract.",
+    "category": "wellness",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "well-024",
+    "text": "Take a breath between tabs. The browser has enough already.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-025",
+    "text": "Your screen can wait while you rest your eyes.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-026",
+    "text": "The sun exists outside your IDE. Briefly verify.",
+    "category": "wellness",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "well-027",
+    "text": "You have been still long enough to qualify as furniture.",
+    "category": "wellness",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "well-028",
+    "text": "A quick walk may help. Your chair has heard enough secrets.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-029",
+    "text": "Your lunch break is not a bug in the schedule.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-030",
+    "text": "Sip some water before the mug becomes a fossil.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-031",
+    "text": "Your posture has entered experimental mode.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-032",
+    "text": "Give your eyes a change of scenery, not another theme.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-033",
+    "text": "Stand, stretch, return. Your code will survive.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-034",
+    "text": "Your shoulders are holding a meeting. Adjourn them.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-035",
+    "text": "You can pause without earning it. Shocking concept.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-036",
+    "text": "The keyboard is not a pillow. Please stop negotiating.",
+    "category": "wellness",
+    "intensity": 2,
+    "lang": "en"
+  },
+  {
+    "id": "well-037",
+    "text": "Rest your eyes for a moment; the screen is not going anywhere.",
+    "category": "wellness",
+    "intensity": 1,
+    "lang": "en"
+  },
+  {
+    "id": "well-038",
+    "text": "Your chair has been supportive all day. Return the favor by standing.",
+    "category": "wellness",
+    "intensity": 1,
     "lang": "en"
   }
 ]
