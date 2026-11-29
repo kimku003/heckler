@@ -24,7 +24,7 @@ Each task lists acceptance criteria (AC).
   - AC: tray visible on all OS; "Settings…" shows window; "Quit" exits.
 - [x] **T1.3 `notify.rs`.** `send` + `ensure_permission`. "Send test" shows "You suck at programming."
   - AC: native notification appears on the dev OS; errors are logged, not panicked.
-- [ ] **T1.4 Single instance.** Second launch shows settings window.
+- [x] **T1.4 Single instance.** Second launch shows settings window.
   - AC: launching twice yields one process.
 - [ ] **T1.5 macOS Accessory policy** (no Dock icon).
   - AC: macOS shows no Dock icon, tray works.

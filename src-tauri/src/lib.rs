@@ -1,4 +1,6 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+use tauri::Manager;
+
 pub mod error;
 pub mod notify;
 mod tray;
@@ -11,7 +13,18 @@ fn greet(name: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                if let Err(error) = window.show() {
+                    log::error!("failed to show settings window for second instance: {error}");
+                }
+                if let Err(error) = window.set_focus() {
+                    log::error!("failed to focus settings window for second instance: {error}");
+                }
+            } else {
+                log::error!("settings window missing when second instance was launched");
+            }
+        }))
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
