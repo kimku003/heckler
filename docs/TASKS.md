@@ -70,7 +70,7 @@ Each task lists acceptance criteria (AC).
 - [x] **T5.2 Tray tooltip with next-fire time.**
 - [x] **T5.3 Expand bank to >= 150 messages** following `docs/MESSAGES.md`.
 - [x] **T5.4 Icons and branding.** Generate from 1024 px source via `pnpm tauri icon`; macOS template tray icon.
-- [ ] **T5.5 Release workflow.** GitHub Actions builds installers for Win/macOS/Linux and attaches to a release.
+- [x] **T5.5 Release workflow.** GitHub Actions builds installers for Win/macOS/Linux and attaches to a release.
 - [ ] **T5.6 README.** Install, Linux tray requirements, screenshots, content policy, license.
 - [ ] **T5.7 24 h soak test** and manual smoke checklist (ARCHITECTURE §7).
 
