@@ -9,6 +9,7 @@ use crate::state::AppState;
 
 struct StatusMenuItem(MenuItem<tauri::Wry>);
 struct PauseMenuItem(MenuItem<tauri::Wry>);
+struct TrayIconState(tauri::tray::TrayIcon<tauri::Wry>);
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let status = MenuItem::with_id(
@@ -55,35 +56,37 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         tray = tray.icon(icon.clone());
     }
 
-    tray.on_menu_event(|app, event| match event.id.as_ref() {
-        "pause_toggle" => toggle_pause(app),
-        "snooze_1h" => {
-            if let Err(error) = crate::commands::snooze_for_app(app, 60) {
-                log::error!("failed to snooze for one hour: {error}");
+    let tray = tray
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "pause_toggle" => toggle_pause(app),
+            "snooze_1h" => {
+                if let Err(error) = crate::commands::snooze_for_app(app, 60) {
+                    log::error!("failed to snooze for one hour: {error}");
+                }
             }
-        }
-        "snooze_4h" => {
-            if let Err(error) = crate::commands::snooze_for_app(app, 240) {
-                log::error!("failed to snooze for four hours: {error}");
+            "snooze_4h" => {
+                if let Err(error) = crate::commands::snooze_for_app(app, 240) {
+                    log::error!("failed to snooze for four hours: {error}");
+                }
             }
-        }
-        "snooze_tomorrow" => {
-            if let Err(error) = crate::commands::snooze_until_tomorrow_from_app(app) {
-                log::error!("failed to snooze until tomorrow: {error}");
+            "snooze_tomorrow" => {
+                if let Err(error) = crate::commands::snooze_until_tomorrow_from_app(app) {
+                    log::error!("failed to snooze until tomorrow: {error}");
+                }
             }
-        }
-        "test" => {
-            log::info!("Tray test notification requested");
-            let (title, body) = crate::notify::test_message();
-            if let Err(error) = crate::notify::send(app, title, body) {
-                log::error!("failed to send tray test notification: {error}");
+            "test" => {
+                log::info!("Tray test notification requested");
+                let (title, body) = crate::notify::test_message();
+                if let Err(error) = crate::notify::send(app, title, body) {
+                    log::error!("failed to send tray test notification: {error}");
+                }
             }
-        }
-        "settings" => show_settings(app),
-        "quit" => app.exit(0),
-        _ => {}
-    })
-    .build(app)?;
+            "settings" => show_settings(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .build(app)?;
+    app.manage(TrayIconState(tray));
 
     Ok(())
 }
@@ -108,11 +111,17 @@ pub fn refresh(app: &AppHandle) {
         log::error!("tray status menu item is missing");
         return;
     };
-    if let Err(error) = status
-        .0
-        .set_text(status_text(next_fire_at, Local::now(), paused))
-    {
+    let text = status_text(next_fire_at, Local::now(), paused);
+    if let Err(error) = status.0.set_text(text.clone()) {
         log::error!("failed to refresh tray status: {error}");
+    }
+
+    let Some(tray) = app.try_state::<TrayIconState>() else {
+        log::error!("tray icon is missing");
+        return;
+    };
+    if let Err(error) = tray.0.set_tooltip(Some(text)) {
+        log::error!("failed to refresh tray tooltip: {error}");
     }
 
     let Some(pause) = app.try_state::<PauseMenuItem>() else {
