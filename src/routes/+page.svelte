@@ -6,6 +6,7 @@
     onSettingsChanged,
     onStatusChanged,
     sendTestNotification,
+    setAutostart,
     updateSettings,
   } from "$lib/api";
   import type { Category, Settings, Status } from "$lib/types";
@@ -28,6 +29,7 @@
   let hasPendingChanges = $state(false);
   let savingCount = $state(0);
   let sendingTest = $state(false);
+  let autostartPending = $state(false);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let saveRevision = 0;
 
@@ -228,6 +230,23 @@
     }
   }
 
+  async function updateAutostart(event: Event) {
+    if (!settings) {
+      return;
+    }
+    const input = event.currentTarget as HTMLInputElement;
+    autostartPending = true;
+    saveErrorMessage = null;
+    try {
+      settings.autostart = await setAutostart(input.checked);
+    } catch (error: unknown) {
+      input.checked = settings.autostart;
+      saveErrorMessage = error instanceof Error ? error.message : String(error);
+    } finally {
+      autostartPending = false;
+    }
+  }
+
   async function sendTest() {
     sendingTest = true;
     testMessage = null;
@@ -277,6 +296,7 @@
             min="1"
             step="1"
             value={minMinutesInput}
+            disabled={autostartPending}
             oninput={updateMinMinutes}
             onblur={resetMinMinutesInput}
           />
@@ -288,6 +308,7 @@
             min={settings.minMinutes}
             step="1"
             value={maxMinutesInput}
+            disabled={autostartPending}
             oninput={updateMaxMinutes}
             onblur={resetMaxMinutesInput}
           />
@@ -304,6 +325,7 @@
             <input
               type="checkbox"
               checked={settings.categories.includes(category.id)}
+              disabled={autostartPending}
               onchange={(event) => updateCategory(category.id, event)}
             />
             {category.label}
@@ -314,6 +336,7 @@
         Maximum intensity
         <select
           value={settings.maxIntensity}
+          disabled={autostartPending}
           onchange={updateIntensity}
           aria-label="Maximum intensity"
         >
@@ -330,6 +353,7 @@
         <input
           type="checkbox"
           checked={settings.quietHours.enabled}
+          disabled={autostartPending}
           onchange={updateQuietHoursEnabled}
         />
         Enable quiet hours
@@ -340,7 +364,7 @@
           <input
             type="time"
             value={settings.quietHours.start}
-            disabled={!settings.quietHours.enabled}
+            disabled={!settings.quietHours.enabled || autostartPending}
             onchange={(event) => updateQuietHourTime("start", event)}
             onblur={(event) => resetQuietHourTime("start", event)}
           />
@@ -350,12 +374,25 @@
           <input
             type="time"
             value={settings.quietHours.end}
-            disabled={!settings.quietHours.enabled}
+            disabled={!settings.quietHours.enabled || autostartPending}
             onchange={(event) => updateQuietHourTime("end", event)}
             onblur={(event) => resetQuietHourTime("end", event)}
           />
         </label>
       </div>
+    </section>
+
+    <section>
+      <h2>System</h2>
+      <label class="choice">
+        <input
+          type="checkbox"
+          checked={settings.autostart}
+          disabled={autostartPending || hasPendingChanges || savingCount > 0}
+          onchange={updateAutostart}
+        />
+        Launch Heckler at login
+      </label>
     </section>
 
     <section class="actions">

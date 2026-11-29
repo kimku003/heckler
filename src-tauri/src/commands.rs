@@ -1,6 +1,7 @@
 use chrono::{Duration, Local};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 
 use crate::{
     notify,
@@ -52,6 +53,29 @@ pub fn snooze(
     until_tomorrow: bool,
 ) -> Result<Status, String> {
     snooze_with_state(&app, &state, minutes, until_tomorrow)
+}
+
+#[tauri::command]
+pub fn set_autostart(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<bool, String> {
+    let autolaunch = app.autolaunch();
+    let result = if enabled {
+        autolaunch.enable()
+    } else {
+        autolaunch.disable()
+    };
+    result.map_err(|error| format!("failed to update autostart: {error}"))?;
+
+    let actual_enabled = autolaunch
+        .is_enabled()
+        .map_err(|error| format!("failed to read autostart state: {error}"))?;
+    let mut settings = settings_from_state(&state);
+    settings.autostart = actual_enabled;
+    persist_settings(&app, &state, settings)?;
+    Ok(actual_enabled)
 }
 
 #[tauri::command]

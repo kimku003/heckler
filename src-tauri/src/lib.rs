@@ -1,5 +1,6 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 use tauri::Manager;
+use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 
 pub mod commands;
 pub mod error;
@@ -39,7 +40,15 @@ pub fn run() {
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let bank = std::sync::Arc::new(messages::load_builtin(app.handle()));
             log::info!("loaded {} built-in messages", bank.len());
-            let settings = settings::load(app.handle())?;
+            let mut settings = settings::load(app.handle())?;
+            let autostart_enabled = app.autolaunch().is_enabled().map_err(|error| {
+                log::error!("failed to read autostart state during startup: {error}");
+                error
+            })?;
+            if settings.autostart != autostart_enabled {
+                settings.autostart = autostart_enabled;
+                settings::save(app.handle(), &settings)?;
+            }
             let (settings_tx, settings_rx) = tokio::sync::watch::channel(settings);
             app.manage(state::AppState {
                 settings: settings_tx,
@@ -55,6 +64,7 @@ pub fn run() {
             commands::update_settings,
             commands::set_paused,
             commands::snooze,
+            commands::set_autostart,
             commands::get_status,
             commands::send_test_notification
         ])

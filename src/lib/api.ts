@@ -18,6 +18,10 @@ export function sendTestNotification(): Promise<void> {
   return invoke<void>("send_test_notification");
 }
 
+export function setAutostart(enabled: boolean): Promise<boolean> {
+  return invoke<boolean>("set_autostart", { enabled });
+}
+
 export function onSettingsChanged(
   handler: (settings: Settings) => void,
 ): Promise<UnlistenFn> {

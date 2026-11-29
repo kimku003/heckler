@@ -59,7 +59,7 @@ Each task lists acceptance criteria (AC).
   - AC: no notifications while paused/snoozed; tray labels update; state persists across restarts.
 - [x] **T4.2 Quiet hours** (settings + scheduler).
   - AC: no fire inside window; next fire is pushed to window end + random delay.
-- [ ] **T4.3 Autostart toggle** in settings + command.
+- [x] **T4.3 Autostart toggle** in settings + command.
   - AC: toggling on/off works on the dev OS; reflects real state on load.
 - [ ] **T4.4 First-run.** Permission request + one welcome notification, `showWelcome` cleared.
   - AC: occurs once only.
