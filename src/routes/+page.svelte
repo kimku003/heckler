@@ -4,6 +4,7 @@
     addCustomMessage,
     getSettings,
     getStatus,
+    isTauri,
     listCustomMessages,
     onSettingsChanged,
     onStatusChanged,
@@ -44,6 +45,11 @@
   let saveRevision = 0;
 
   onMount(() => {
+    if (!isTauri()) {
+      errorMessage = "Open Heckler settings from the tray app.";
+      return;
+    }
+
     let active = true;
     let unlistenSettings: UnlistenFn | undefined;
     let unlistenStatus: UnlistenFn | undefined;
